@@ -466,27 +466,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const purchaseMembership = useCallback<Ctx["purchaseMembership"]>((months) => {
-    let res: { ok: boolean; error?: string } = { ok: true };
-    setState((s) => {
-      const me = s.users.find((u) => u.id === s.currentUserId);
-      if (!me || me.role !== "member") {
-        res = { ok: false, error: "Only members can buy a membership" };
-        return s;
-      }
-      const gym = s.gyms.find((g) => g.id === me.gymId);
-      const pricing = gym?.pricing ?? DEFAULT_PRICING;
-      const amount = months === 1 ? pricing.m1 : months === 2 ? pricing.m2 : pricing.m3;
-      const start = new Date();
-      const expiry = addMonths(start, months);
-      const subscription: Subscription = {
-        plan: planLabel(months), status: "active", amount, months,
-        startDate: iso(start), expiryDate: iso(expiry), renewsOn: iso(expiry),
-      };
-      return { ...s, users: s.users.map((u) => (u.id === me.id ? { ...u, subscription } : u)) };
-    });
-    return res;
-  }, []);
+  const purchaseMembership = useCallback<Ctx["purchaseMembership"]>(
+    (months) => {
+      const me = stateRef.current.users.find((u) => u.id === stateRef.current.currentUserId);
+      if (!me || me.role !== "member") return { ok: false, error: "Only members can buy a membership" };
+      return activate(me.id, months);
+    },
+    [activate],
+  );
 
   const demoSignIn = useCallback<Ctx["demoSignIn"]>((role) => {
     let res: { ok: boolean; error?: string; user?: User } = { ok: false, error: "No demo account available" };
@@ -500,9 +487,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn],
   );
+
 
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
