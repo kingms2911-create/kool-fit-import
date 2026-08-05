@@ -57,10 +57,19 @@ export type User = {
   requestedMonths?: 1 | 2 | 3;
 };
 
+/** Gym codes compare case-insensitively and ignore surrounding whitespace. */
+export const normalizeGymCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
+
+/** Members who chose "Pay at Gym" wait for owner approval before any access. */
+export function isPendingApproval(user: User | null): boolean {
+  if (!user || user.role !== "member") return false;
+  return user.status === "pending_approval";
+}
 
 /** Hard lock rule: expired status or a past expiry date locks the member out. */
 export function isMembershipExpired(user: User | null): boolean {
   if (!user || user.role !== "member") return false;
+  if (user.status === "pending_approval") return false;
   const sub = user.subscription;
   if (!sub) return true;
   if (sub.status === "expired") return true;
@@ -68,6 +77,7 @@ export function isMembershipExpired(user: User | null): boolean {
   if (!end) return false;
   return new Date().getTime() > new Date(end).getTime();
 }
+
 
 export function addMonths(from: Date, months: number): Date {
   const d = new Date(from);
