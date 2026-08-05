@@ -29,6 +29,10 @@ export type Subscription = {
   expiryDate?: string;
 };
 
+export type MemberStatus = "active" | "pending_approval";
+export type PaymentStatus = "paid" | "unpaid";
+export type PaymentMethod = "online" | "gym";
+
 export type User = {
   id: string;
   name: string;
@@ -45,11 +49,27 @@ export type User = {
   subscription?: Subscription;
   streak?: number;
   attendanceToday?: boolean;
+  /** members only — dashboard access is blocked until this is "active" */
+  status?: MemberStatus;
+  paymentStatus?: PaymentStatus;
+  paymentMethod?: PaymentMethod;
+  /** plan length the member picked at sign-up, granted on approval */
+  requestedMonths?: 1 | 2 | 3;
 };
+
+/** Gym codes compare case-insensitively and ignore surrounding whitespace. */
+export const normalizeGymCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
+
+/** Members who chose "Pay at Gym" wait for owner approval before any access. */
+export function isPendingApproval(user: User | null): boolean {
+  if (!user || user.role !== "member") return false;
+  return user.status === "pending_approval";
+}
 
 /** Hard lock rule: expired status or a past expiry date locks the member out. */
 export function isMembershipExpired(user: User | null): boolean {
   if (!user || user.role !== "member") return false;
+  if (user.status === "pending_approval") return false;
   const sub = user.subscription;
   if (!sub) return true;
   if (sub.status === "expired") return true;
@@ -57,6 +77,7 @@ export function isMembershipExpired(user: User | null): boolean {
   if (!end) return false;
   return new Date().getTime() > new Date(end).getTime();
 }
+
 
 export function addMonths(from: Date, months: number): Date {
   const d = new Date(from);
@@ -172,7 +193,17 @@ type Ctx = {
   signIn: (email: string, password: string) => { ok: boolean; error?: string; user?: User };
   signOut: () => void;
   registerGym: (v: { gymName: string; slug: string; ownerName: string; email: string; password: string }) => { ok: boolean; error?: string };
-  joinAsMember: (v: { code: string; name: string; email: string; phone: string; password: string }) => { ok: boolean; error?: string };
+  joinAsMember: (v: {
+    code: string;
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+    paymentMethod: PaymentMethod;
+    months: 1 | 2 | 3;
+  }) => { ok: boolean; error?: string; userId?: string };
+  confirmOnlinePayment: (memberId: string, months: 1 | 2 | 3) => { ok: boolean; error?: string };
+  approveMemberPayment: (memberId: string) => { ok: boolean; error?: string };
   createMember: (v: { name: string; email: string; phone: string }) => { ok: boolean; error?: string };
   createTrainer: (v: { name: string; email: string; password: string }) => { ok: boolean; error?: string };
   resetPassword: (password: string) => void;
@@ -185,6 +216,8 @@ type Ctx = {
   demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
 };
 
+
+
 const StoreContext = createContext<Ctx | null>(null);
 const KEY = "koolfit-state-v2";
 const LEGACY_KEY = "fitpulse-state-v1";
@@ -193,20 +226,27 @@ const LEGACY_KEY = "fitpulse-state-v1";
 function migrate(s: State): State {
   return {
     ...s,
-    gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING } })),
-    users: s.users.map((u) =>
-      u.role === "member" && u.subscription
+    gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
+    users: s.users.map((u) => {
+      if (u.role !== "member") return u;
+      const base: User = {
+        ...u,
+        status: u.status ?? "active",
+        paymentStatus: u.paymentStatus ?? (u.subscription ? "paid" : "unpaid"),
+      };
+      return base.subscription
         ? {
-            ...u,
+            ...base,
             subscription: {
-              ...u.subscription,
-              startDate: u.subscription.startDate ?? u.joinedAt,
-              expiryDate: u.subscription.expiryDate ?? u.subscription.renewsOn,
+              ...base.subscription,
+              startDate: base.subscription.startDate ?? base.joinedAt,
+              expiryDate: base.subscription.expiryDate ?? base.subscription.renewsOn,
             },
           }
-        : u,
-    ),
+        : base;
+    }),
   };
+
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -264,7 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const gymId = `gym_${uid()}`;
       const ownerId = `u_${uid()}`;
-      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: v.slug.slice(0, 5).toUpperCase() + "24", ownerId, plan: "Starter", mrr: 0 };
+      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: normalizeGymCode(v.slug.slice(0, 5) + "24"), ownerId, plan: "Starter", mrr: 0 };
       const owner: User = { id: ownerId, name: v.ownerName, email: v.email, password: v.password, role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
       return { ...s, gyms: [...s.gyms, gym], users: [...s.users, owner], currentUserId: ownerId };
     });
@@ -272,27 +312,71 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const joinAsMember = useCallback<Ctx["joinAsMember"]>((v) => {
-    let res: { ok: boolean; error?: string } = { ok: true };
+    let res: { ok: boolean; error?: string; userId?: string } = { ok: true };
     setState((s) => {
-      const gym = s.gyms.find((g) => g.code.toLowerCase() === v.code.trim().toLowerCase());
+      const code = normalizeGymCode(v.code);
+      const gym = s.gyms.find((g) => normalizeGymCode(g.code) === code);
       if (!gym) {
         res = { ok: false, error: "No gym found for that code" };
         return s;
       }
-      if (s.users.some((u) => u.email.toLowerCase() === v.email.toLowerCase())) {
+      if (s.users.some((u) => u.email.trim().toLowerCase() === v.email.trim().toLowerCase())) {
         res = { ok: false, error: "An account with that email already exists" };
         return s;
       }
       const id = `u_${uid()}`;
       const trainer = s.users.find((u) => u.role === "trainer" && u.gymId === gym.id);
+      // New sign-ups are never auto-activated — payment decides the status.
       const member: User = {
-        id, name: v.name, email: v.email, phone: v.phone, password: v.password, role: "member", gymId: gym.id,
+        id, name: v.name.trim(), email: v.email.trim(), phone: v.phone, password: v.password, role: "member", gymId: gym.id,
         ownerCreated: false, mustResetPassword: false, trainerId: trainer?.id, joinedAt: iso(new Date()), streak: 0, attendanceToday: false,
+        status: "pending_approval", paymentStatus: "unpaid", paymentMethod: v.paymentMethod, requestedMonths: v.months,
       };
+      res = { ok: true, userId: id };
       return { ...s, users: [...s.users, member], currentUserId: id };
     });
     return res;
   }, []);
+
+  /** Grant an active membership after a verified payment (online or at the desk). */
+  const activate = useCallback((memberId: string, months: 1 | 2 | 3 | undefined) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const member = s.users.find((u) => u.id === memberId);
+      if (!member || member.role !== "member") {
+        res = { ok: false, error: "Member not found" };
+        return s;
+      }
+      const plan = months ?? member.requestedMonths ?? 1;
+      const gym = s.gyms.find((g) => g.id === member.gymId);
+      const pricing = gym?.pricing ?? DEFAULT_PRICING;
+      const amount = plan === 1 ? pricing.m1 : plan === 2 ? pricing.m2 : pricing.m3;
+      const start = new Date();
+      const expiry = addMonths(start, plan);
+      const subscription: Subscription = {
+        plan: planLabel(plan), status: "active", amount, months: plan,
+        startDate: iso(start), expiryDate: iso(expiry), renewsOn: iso(expiry),
+      };
+      return {
+        ...s,
+        users: s.users.map((u) =>
+          u.id === memberId ? { ...u, status: "active" as const, paymentStatus: "paid" as const, subscription } : u,
+        ),
+      };
+    });
+    return res;
+  }, []);
+
+  const confirmOnlinePayment = useCallback<Ctx["confirmOnlinePayment"]>(
+    (memberId, months) => activate(memberId, months),
+    [activate],
+  );
+
+  const approveMemberPayment = useCallback<Ctx["approveMemberPayment"]>(
+    (memberId) => activate(memberId, undefined),
+    [activate],
+  );
+
 
   const createMember = useCallback<Ctx["createMember"]>(
     (v) => {
@@ -308,8 +392,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const member: User = {
           id: `u_${uid()}`, name: v.name, email: v.email, phone: v.phone, password: DEFAULT_PASSWORD, role: "member",
           gymId: actor.gymId, ownerCreated: true, mustResetPassword: true, trainerId: trainer?.id, joinedAt: iso(new Date()),
-          streak: 0, attendanceToday: false,
+          streak: 0, attendanceToday: false, status: "active", paymentStatus: "paid",
         };
+
         return { ...s, users: [...s.users, member] };
       });
       return res;
@@ -382,27 +467,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const purchaseMembership = useCallback<Ctx["purchaseMembership"]>((months) => {
-    let res: { ok: boolean; error?: string } = { ok: true };
-    setState((s) => {
-      const me = s.users.find((u) => u.id === s.currentUserId);
-      if (!me || me.role !== "member") {
-        res = { ok: false, error: "Only members can buy a membership" };
-        return s;
+  const purchaseMembership = useCallback<Ctx["purchaseMembership"]>(
+    (months) => {
+      if (!currentUser || currentUser.role !== "member") {
+        return { ok: false, error: "Only members can buy a membership" };
       }
-      const gym = s.gyms.find((g) => g.id === me.gymId);
-      const pricing = gym?.pricing ?? DEFAULT_PRICING;
-      const amount = months === 1 ? pricing.m1 : months === 2 ? pricing.m2 : pricing.m3;
-      const start = new Date();
-      const expiry = addMonths(start, months);
-      const subscription: Subscription = {
-        plan: planLabel(months), status: "active", amount, months,
-        startDate: iso(start), expiryDate: iso(expiry), renewsOn: iso(expiry),
-      };
-      return { ...s, users: s.users.map((u) => (u.id === me.id ? { ...u, subscription } : u)) };
-    });
-    return res;
-  }, []);
+      return activate(currentUser.id, months);
+    },
+    [activate, currentUser],
+  );
+
 
   const demoSignIn = useCallback<Ctx["demoSignIn"]>((role) => {
     let res: { ok: boolean; error?: string; user?: User } = { ok: false, error: "No demo account available" };
@@ -416,9 +490,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn],
   );
+
 
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

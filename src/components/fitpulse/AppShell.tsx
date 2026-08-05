@@ -1,8 +1,9 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Dumbbell, LogOut, Lock } from "lucide-react";
+import { Dumbbell, LogOut, Lock, Clock } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { useStore, roleHome, isMembershipExpired, type Role } from "@/lib/fitpulse-store";
+import { useStore, roleHome, isMembershipExpired, isPendingApproval, type Role } from "@/lib/fitpulse-store";
+
 import { PasswordResetModal } from "./PasswordResetModal";
 
 
@@ -44,7 +45,39 @@ export function AppShell({
     );
   }
 
+  // Members who chose "Pay at Gym" stay locked out until the owner approves.
+  if (isPendingApproval(currentUser)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="glass-strong w-full max-w-md rounded-3xl p-8 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-chart-3/15 text-chart-3">
+            <Clock className="size-6" />
+          </span>
+          <h1 className="mt-4 text-2xl font-semibold">Waiting for approval</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Pay at the {currentGym?.name ?? "gym"} front desk. As soon as the owner marks your payment as
+            received, your dashboard unlocks.
+          </p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Status: pending approval · Payment: unpaid
+          </p>
+          <Button
+            variant="ghost"
+            className="mt-6 w-full"
+            onClick={() => {
+              signOut();
+              void navigate({ to: "/login", replace: true });
+            }}
+          >
+            Sign out
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (isMembershipExpired(currentUser)) {
+
     const end = currentUser.subscription?.expiryDate ?? currentUser.subscription?.renewsOn;
     return (
       <div className="flex min-h-screen items-center justify-center px-4 py-10">
