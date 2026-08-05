@@ -226,20 +226,27 @@ const LEGACY_KEY = "fitpulse-state-v1";
 function migrate(s: State): State {
   return {
     ...s,
-    gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING } })),
-    users: s.users.map((u) =>
-      u.role === "member" && u.subscription
+    gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
+    users: s.users.map((u) => {
+      if (u.role !== "member") return u;
+      const base: User = {
+        ...u,
+        status: u.status ?? "active",
+        paymentStatus: u.paymentStatus ?? (u.subscription ? "paid" : "unpaid"),
+      };
+      return base.subscription
         ? {
-            ...u,
+            ...base,
             subscription: {
-              ...u.subscription,
-              startDate: u.subscription.startDate ?? u.joinedAt,
-              expiryDate: u.subscription.expiryDate ?? u.subscription.renewsOn,
+              ...base.subscription,
+              startDate: base.subscription.startDate ?? base.joinedAt,
+              expiryDate: base.subscription.expiryDate ?? base.subscription.renewsOn,
             },
           }
-        : u,
-    ),
+        : base;
+    }),
   };
+
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
