@@ -1,8 +1,9 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Dumbbell, LogOut, Lock } from "lucide-react";
+import { Dumbbell, LogOut, Lock, Clock } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { useStore, roleHome, isMembershipExpired, type Role } from "@/lib/fitpulse-store";
+import { useStore, roleHome, isMembershipExpired, isPendingApproval, type Role } from "@/lib/fitpulse-store";
+
 import { PasswordResetModal } from "./PasswordResetModal";
 
 
