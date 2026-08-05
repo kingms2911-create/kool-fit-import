@@ -193,7 +193,17 @@ type Ctx = {
   signIn: (email: string, password: string) => { ok: boolean; error?: string; user?: User };
   signOut: () => void;
   registerGym: (v: { gymName: string; slug: string; ownerName: string; email: string; password: string }) => { ok: boolean; error?: string };
-  joinAsMember: (v: { code: string; name: string; email: string; phone: string; password: string }) => { ok: boolean; error?: string };
+  joinAsMember: (v: {
+    code: string;
+    name: string;
+    email: string;
+    phone: string;
+    password: string;
+    paymentMethod: PaymentMethod;
+    months: 1 | 2 | 3;
+  }) => { ok: boolean; error?: string; userId?: string };
+  confirmOnlinePayment: (memberId: string, months: 1 | 2 | 3) => { ok: boolean; error?: string };
+  approveMemberPayment: (memberId: string) => { ok: boolean; error?: string };
   createMember: (v: { name: string; email: string; phone: string }) => { ok: boolean; error?: string };
   createTrainer: (v: { name: string; email: string; password: string }) => { ok: boolean; error?: string };
   resetPassword: (password: string) => void;
@@ -203,6 +213,9 @@ type Ctx = {
   toggleChecklist: (kind: "workout" | "diet", id: string) => void;
   updatePricing: (pricing: Pricing) => void;
   purchaseMembership: (months: 1 | 2 | 3) => { ok: boolean; error?: string };
+  demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
+};
+
   demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
 };
 
