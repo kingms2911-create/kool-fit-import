@@ -468,12 +468,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const purchaseMembership = useCallback<Ctx["purchaseMembership"]>(
     (months) => {
-      const me = stateRef.current.users.find((u) => u.id === stateRef.current.currentUserId);
-      if (!me || me.role !== "member") return { ok: false, error: "Only members can buy a membership" };
-      return activate(me.id, months);
+      if (!currentUser || currentUser.role !== "member") {
+        return { ok: false, error: "Only members can buy a membership" };
+      }
+      return activate(currentUser.id, months);
     },
-    [activate],
+    [activate, currentUser],
   );
+
 
   const demoSignIn = useCallback<Ctx["demoSignIn"]>((role) => {
     let res: { ok: boolean; error?: string; user?: User } = { ok: false, error: "No demo account available" };
