@@ -392,8 +392,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const member: User = {
           id: `u_${uid()}`, name: v.name, email: v.email, phone: v.phone, password: DEFAULT_PASSWORD, role: "member",
           gymId: actor.gymId, ownerCreated: true, mustResetPassword: true, trainerId: trainer?.id, joinedAt: iso(new Date()),
-          streak: 0, attendanceToday: false,
+          streak: 0, attendanceToday: false, status: "active", paymentStatus: "paid",
         };
+
         return { ...s, users: [...s.users, member] };
       });
       return res;
