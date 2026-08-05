@@ -29,6 +29,10 @@ export type Subscription = {
   expiryDate?: string;
 };
 
+export type MemberStatus = "active" | "pending_approval";
+export type PaymentStatus = "paid" | "unpaid";
+export type PaymentMethod = "online" | "gym";
+
 export type User = {
   id: string;
   name: string;
@@ -45,7 +49,14 @@ export type User = {
   subscription?: Subscription;
   streak?: number;
   attendanceToday?: boolean;
+  /** members only — dashboard access is blocked until this is "active" */
+  status?: MemberStatus;
+  paymentStatus?: PaymentStatus;
+  paymentMethod?: PaymentMethod;
+  /** plan length the member picked at sign-up, granted on approval */
+  requestedMonths?: 1 | 2 | 3;
 };
+
 
 /** Hard lock rule: expired status or a past expiry date locks the member out. */
 export function isMembershipExpired(user: User | null): boolean {
