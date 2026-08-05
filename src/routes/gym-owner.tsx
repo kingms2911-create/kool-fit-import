@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag } from "lucide-react";
+import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore, DEFAULT_PASSWORD, DEFAULT_PRICING, type Pricing } from "@/lib/fitpulse-store";
+import { useStore, DEFAULT_PASSWORD, DEFAULT_PRICING, planLabel, type Pricing } from "@/lib/fitpulse-store";
+
 
 
 export const Route = createFileRoute("/gym-owner")({
