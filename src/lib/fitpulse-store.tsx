@@ -312,27 +312,71 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const joinAsMember = useCallback<Ctx["joinAsMember"]>((v) => {
-    let res: { ok: boolean; error?: string } = { ok: true };
+    let res: { ok: boolean; error?: string; userId?: string } = { ok: true };
     setState((s) => {
-      const gym = s.gyms.find((g) => g.code.toLowerCase() === v.code.trim().toLowerCase());
+      const code = normalizeGymCode(v.code);
+      const gym = s.gyms.find((g) => normalizeGymCode(g.code) === code);
       if (!gym) {
         res = { ok: false, error: "No gym found for that code" };
         return s;
       }
-      if (s.users.some((u) => u.email.toLowerCase() === v.email.toLowerCase())) {
+      if (s.users.some((u) => u.email.trim().toLowerCase() === v.email.trim().toLowerCase())) {
         res = { ok: false, error: "An account with that email already exists" };
         return s;
       }
       const id = `u_${uid()}`;
       const trainer = s.users.find((u) => u.role === "trainer" && u.gymId === gym.id);
+      // New sign-ups are never auto-activated — payment decides the status.
       const member: User = {
-        id, name: v.name, email: v.email, phone: v.phone, password: v.password, role: "member", gymId: gym.id,
+        id, name: v.name.trim(), email: v.email.trim(), phone: v.phone, password: v.password, role: "member", gymId: gym.id,
         ownerCreated: false, mustResetPassword: false, trainerId: trainer?.id, joinedAt: iso(new Date()), streak: 0, attendanceToday: false,
+        status: "pending_approval", paymentStatus: "unpaid", paymentMethod: v.paymentMethod, requestedMonths: v.months,
       };
+      res = { ok: true, userId: id };
       return { ...s, users: [...s.users, member], currentUserId: id };
     });
     return res;
   }, []);
+
+  /** Grant an active membership after a verified payment (online or at the desk). */
+  const activate = useCallback((memberId: string, months: 1 | 2 | 3 | undefined) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const member = s.users.find((u) => u.id === memberId);
+      if (!member || member.role !== "member") {
+        res = { ok: false, error: "Member not found" };
+        return s;
+      }
+      const plan = months ?? member.requestedMonths ?? 1;
+      const gym = s.gyms.find((g) => g.id === member.gymId);
+      const pricing = gym?.pricing ?? DEFAULT_PRICING;
+      const amount = plan === 1 ? pricing.m1 : plan === 2 ? pricing.m2 : pricing.m3;
+      const start = new Date();
+      const expiry = addMonths(start, plan);
+      const subscription: Subscription = {
+        plan: planLabel(plan), status: "active", amount, months: plan,
+        startDate: iso(start), expiryDate: iso(expiry), renewsOn: iso(expiry),
+      };
+      return {
+        ...s,
+        users: s.users.map((u) =>
+          u.id === memberId ? { ...u, status: "active" as const, paymentStatus: "paid" as const, subscription } : u,
+        ),
+      };
+    });
+    return res;
+  }, []);
+
+  const confirmOnlinePayment = useCallback<Ctx["confirmOnlinePayment"]>(
+    (memberId, months) => activate(memberId, months),
+    [activate],
+  );
+
+  const approveMemberPayment = useCallback<Ctx["approveMemberPayment"]>(
+    (memberId) => activate(memberId, undefined),
+    [activate],
+  );
+
 
   const createMember = useCallback<Ctx["createMember"]>(
     (v) => {
