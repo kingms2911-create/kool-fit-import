@@ -1,0 +1,438 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+export type Role = "super_admin" | "gym_owner" | "trainer" | "member";
+
+export const DEFAULT_PASSWORD = "Member@123";
+
+export type Pricing = { m1: number; m2: number; m3: number };
+
+export const DEFAULT_PRICING: Pricing = { m1: 1500, m2: 2800, m3: 3900 };
+
+export type Gym = {
+  id: string;
+  name: string;
+  slug: string;
+  code: string;
+  ownerId: string;
+  plan: string;
+  mrr: number;
+  pricing?: Pricing;
+};
+
+export type Subscription = {
+  plan: string;
+  status: "active" | "expiring" | "expired";
+  amount: number;
+  renewsOn: string;
+  months?: number;
+  startDate?: string;
+  expiryDate?: string;
+};
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | undefined;
+  password: string;
+  role: Role;
+  gymId?: string;
+  /** true when the account was created by an owner/front-desk with the default password */
+  ownerCreated: boolean;
+  mustResetPassword: boolean;
+  trainerId?: string | undefined;
+  joinedAt: string;
+  subscription?: Subscription;
+  streak?: number;
+  attendanceToday?: boolean;
+};
+
+/** Hard lock rule: expired status or a past expiry date locks the member out. */
+export function isMembershipExpired(user: User | null): boolean {
+  if (!user || user.role !== "member") return false;
+  const sub = user.subscription;
+  if (!sub) return true;
+  if (sub.status === "expired") return true;
+  const end = sub.expiryDate ?? sub.renewsOn;
+  if (!end) return false;
+  return new Date().getTime() > new Date(end).getTime();
+}
+
+export function addMonths(from: Date, months: number): Date {
+  const d = new Date(from);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+export const planLabel = (months: number) =>
+  months === 1 ? "1 Month Membership" : `${months} Month Membership`;
+
+
+export type PlanExercise = { name: string; sets: string; notes: string };
+export type PlanMeal = { time: string; meal: string; macros: string };
+
+export type PlanRequest = {
+  id: string;
+  memberId: string;
+  gymId: string;
+  goal: string;
+  requestedAt: string;
+  status: "pending" | "approved" | "rejected";
+  workout: PlanExercise[];
+  diet: PlanMeal[];
+};
+
+export type ChecklistItem = { id: string; label: string; detail: string; done: boolean };
+
+type State = {
+  users: User[];
+  gyms: Gym[];
+  requests: PlanRequest[];
+  currentUserId: string | null;
+  workoutChecklist: ChecklistItem[];
+  dietChecklist: ChecklistItem[];
+};
+
+const iso = (d: Date) => d.toISOString();
+const today = new Date();
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const seedWorkout: PlanExercise[] = [
+  { name: "Barbell Bench Press", sets: "4 × 8", notes: "90s rest, RPE 8" },
+  { name: "Incline Dumbbell Press", sets: "3 × 10", notes: "Controlled eccentric" },
+  { name: "Cable Fly", sets: "3 × 15", notes: "Squeeze at midline" },
+  { name: "Triceps Rope Pushdown", sets: "4 × 12", notes: "Superset with dips" },
+  { name: "Plank Hold", sets: "3 × 60s", notes: "Brace core, neutral spine" },
+];
+
+const seedDiet: PlanMeal[] = [
+  { time: "07:30", meal: "Oats, whey scoop, banana", macros: "480 kcal · 38P/62C/8F" },
+  { time: "11:00", meal: "Greek yoghurt + almonds", macros: "260 kcal · 20P/14C/12F" },
+  { time: "14:00", meal: "Grilled chicken, brown rice, salad", macros: "620 kcal · 52P/68C/12F" },
+  { time: "18:00", meal: "Paneer wrap + black coffee", macros: "380 kcal · 24P/36C/14F" },
+  { time: "21:00", meal: "Salmon, quinoa, broccoli", macros: "540 kcal · 44P/38C/22F" },
+];
+
+function seed(): State {
+  const gymId = "gym_pulse";
+  const users: User[] = [
+    { id: "u_super", name: "Ava Reyes", email: "super@fitpulse.ai", password: "Super@123", role: "super_admin", ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
+    { id: "u_owner", name: "Marcus Hale", email: "owner@fitpulse.ai", password: "Owner@123", role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
+    { id: "u_trainer", name: "Dana Kim", email: "trainer@fitpulse.ai", password: "Trainer@123", role: "trainer", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
+    {
+      id: "u_member", name: "Leo Fernandez", email: "member@fitpulse.ai", phone: "+91 98200 10142", password: "Member@2024", role: "member", gymId,
+      ownerCreated: false, mustResetPassword: false, trainerId: "u_trainer", joinedAt: iso(today), streak: 18, attendanceToday: true,
+      subscription: {
+        plan: planLabel(3), status: "active", amount: DEFAULT_PRICING.m3, months: 3,
+        startDate: iso(addMonths(today, -1)), expiryDate: iso(addMonths(today, 2)), renewsOn: iso(addMonths(today, 2)),
+      },
+    },
+    {
+      id: "u_deskmember", name: "Priya Nair", email: "desk@fitpulse.ai", phone: "+91 98200 10177", password: DEFAULT_PASSWORD, role: "member", gymId,
+      ownerCreated: true, mustResetPassword: true, trainerId: "u_trainer", joinedAt: iso(today), streak: 3, attendanceToday: false,
+      subscription: {
+        plan: planLabel(1), status: "active", amount: DEFAULT_PRICING.m1, months: 1,
+        startDate: iso(today), expiryDate: iso(addMonths(today, 1)), renewsOn: iso(addMonths(today, 1)),
+      },
+    },
+    {
+      id: "u_member3", name: "Tomas Weber", email: "tomas@fitpulse.ai", phone: "+91 98200 10190", password: "Tomas@123", role: "member", gymId,
+      ownerCreated: false, mustResetPassword: false, trainerId: "u_trainer", joinedAt: iso(today), streak: 7, attendanceToday: false,
+      subscription: {
+        plan: planLabel(2), status: "expired", amount: DEFAULT_PRICING.m2, months: 2,
+        startDate: iso(addMonths(today, -3)), expiryDate: iso(addMonths(today, -1)), renewsOn: iso(addMonths(today, -1)),
+      },
+    },
+  ];
+
+  return {
+    users,
+    gyms: [{ id: gymId, name: "Pulse Strength Club", slug: "pulse-strength", code: "PULSE24", ownerId: "u_owner", plan: "Growth", mrr: 4820, pricing: { ...DEFAULT_PRICING } }],
+
+    requests: [
+      { id: "r1", memberId: "u_member", gymId, goal: "Lean bulk — 8 week hypertrophy block", requestedAt: iso(today), status: "pending", workout: seedWorkout, diet: seedDiet },
+      { id: "r2", memberId: "u_member3", gymId, goal: "Fat loss — cut 6 kg before October", requestedAt: iso(today), status: "pending", workout: seedWorkout, diet: seedDiet },
+    ],
+    currentUserId: null,
+    workoutChecklist: [
+      { id: "w1", label: "Barbell Bench Press", detail: "4 × 8 · 90s rest", done: true },
+      { id: "w2", label: "Incline Dumbbell Press", detail: "3 × 10", done: true },
+      { id: "w3", label: "Cable Fly", detail: "3 × 15", done: false },
+      { id: "w4", label: "Triceps Rope Pushdown", detail: "4 × 12", done: false },
+      { id: "w5", label: "Plank Hold", detail: "3 × 60s", done: false },
+    ],
+    dietChecklist: seedDiet.map((m, i) => ({ id: `d${i}`, label: `${m.time} · ${m.meal}`, detail: m.macros, done: i < 2 })),
+  };
+}
+
+type Ctx = {
+  state: State;
+  currentUser: User | null;
+  currentGym: Gym | null;
+  signIn: (email: string, password: string) => { ok: boolean; error?: string; user?: User };
+  signOut: () => void;
+  registerGym: (v: { gymName: string; slug: string; ownerName: string; email: string; password: string }) => { ok: boolean; error?: string };
+  joinAsMember: (v: { code: string; name: string; email: string; phone: string; password: string }) => { ok: boolean; error?: string };
+  createMember: (v: { name: string; email: string; phone: string }) => { ok: boolean; error?: string };
+  createTrainer: (v: { name: string; email: string; password: string }) => { ok: boolean; error?: string };
+  resetPassword: (password: string) => void;
+  toggleAttendance: (memberId: string) => void;
+  decideRequest: (id: string, status: "approved" | "rejected") => void;
+  requestPlan: (goal: string) => void;
+  toggleChecklist: (kind: "workout" | "diet", id: string) => void;
+  updatePricing: (pricing: Pricing) => void;
+  purchaseMembership: (months: 1 | 2 | 3) => { ok: boolean; error?: string };
+  demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
+};
+
+const StoreContext = createContext<Ctx | null>(null);
+const KEY = "koolfit-state-v2";
+const LEGACY_KEY = "fitpulse-state-v1";
+
+/** Fill in fields added after a user's data was first persisted. */
+function migrate(s: State): State {
+  return {
+    ...s,
+    gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING } })),
+    users: s.users.map((u) =>
+      u.role === "member" && u.subscription
+        ? {
+            ...u,
+            subscription: {
+              ...u.subscription,
+              startDate: u.subscription.startDate ?? u.joinedAt,
+              expiryDate: u.subscription.expiryDate ?? u.subscription.renewsOn,
+            },
+          }
+        : u,
+    ),
+  };
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<State>(seed);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
+      if (raw) setState(migrate(JSON.parse(raw) as State));
+    } catch {
+      /* ignore */
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+      /* ignore */
+    }
+
+  }, [state, hydrated]);
+
+  const currentUser = state.users.find((u) => u.id === state.currentUserId) ?? null;
+  const currentGym = state.gyms.find((g) => g.id === currentUser?.gymId) ?? null;
+
+  const signIn = useCallback<Ctx["signIn"]>((email, password) => {
+    let result: { ok: boolean; error?: string; user?: User } = { ok: false, error: "Invalid email or password" };
+    setState((s) => {
+      const user = s.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
+      if (!user) return s;
+      // Mandatory reset only for owner-created members still on the default password.
+      const mustReset = user.role === "member" && user.ownerCreated && user.password === DEFAULT_PASSWORD;
+      result = { ok: true, user: { ...user, mustResetPassword: mustReset } };
+      return {
+        ...s,
+        currentUserId: user.id,
+        users: s.users.map((u) => (u.id === user.id ? { ...u, mustResetPassword: mustReset } : u)),
+      };
+    });
+    return result;
+  }, []);
+
+  const signOut = useCallback(() => setState((s) => ({ ...s, currentUserId: null })), []);
+
+  const registerGym = useCallback<Ctx["registerGym"]>((v) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      if (s.users.some((u) => u.email.toLowerCase() === v.email.toLowerCase())) {
+        res = { ok: false, error: "An account with that email already exists" };
+        return s;
+      }
+      const gymId = `gym_${uid()}`;
+      const ownerId = `u_${uid()}`;
+      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: v.slug.slice(0, 5).toUpperCase() + "24", ownerId, plan: "Starter", mrr: 0 };
+      const owner: User = { id: ownerId, name: v.ownerName, email: v.email, password: v.password, role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
+      return { ...s, gyms: [...s.gyms, gym], users: [...s.users, owner], currentUserId: ownerId };
+    });
+    return res;
+  }, []);
+
+  const joinAsMember = useCallback<Ctx["joinAsMember"]>((v) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const gym = s.gyms.find((g) => g.code.toLowerCase() === v.code.trim().toLowerCase());
+      if (!gym) {
+        res = { ok: false, error: "No gym found for that code" };
+        return s;
+      }
+      if (s.users.some((u) => u.email.toLowerCase() === v.email.toLowerCase())) {
+        res = { ok: false, error: "An account with that email already exists" };
+        return s;
+      }
+      const id = `u_${uid()}`;
+      const trainer = s.users.find((u) => u.role === "trainer" && u.gymId === gym.id);
+      const member: User = {
+        id, name: v.name, email: v.email, phone: v.phone, password: v.password, role: "member", gymId: gym.id,
+        ownerCreated: false, mustResetPassword: false, trainerId: trainer?.id, joinedAt: iso(new Date()), streak: 0, attendanceToday: false,
+      };
+      return { ...s, users: [...s.users, member], currentUserId: id };
+    });
+    return res;
+  }, []);
+
+  const createMember = useCallback<Ctx["createMember"]>(
+    (v) => {
+      let res: { ok: boolean; error?: string } = { ok: true };
+      setState((s) => {
+        const actor = s.users.find((u) => u.id === s.currentUserId);
+        if (!actor?.gymId) return s;
+        if (s.users.some((u) => u.email.toLowerCase() === v.email.toLowerCase())) {
+          res = { ok: false, error: "An account with that email already exists" };
+          return s;
+        }
+        const trainer = s.users.find((u) => u.role === "trainer" && u.gymId === actor.gymId);
+        const member: User = {
+          id: `u_${uid()}`, name: v.name, email: v.email, phone: v.phone, password: DEFAULT_PASSWORD, role: "member",
+          gymId: actor.gymId, ownerCreated: true, mustResetPassword: true, trainerId: trainer?.id, joinedAt: iso(new Date()),
+          streak: 0, attendanceToday: false,
+        };
+        return { ...s, users: [...s.users, member] };
+      });
+      return res;
+    },
+    [],
+  );
+
+  const createTrainer = useCallback<Ctx["createTrainer"]>((v) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      if (s.users.some((u) => u.email.toLowerCase() === v.email.toLowerCase())) {
+        res = { ok: false, error: "An account with that email already exists" };
+        return s;
+      }
+      const trainer: User = { id: `u_${uid()}`, name: v.name, email: v.email, password: v.password, role: "trainer", gymId: actor.gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
+      return { ...s, users: [...s.users, trainer] };
+    });
+    return res;
+  }, []);
+
+  const resetPassword = useCallback((password: string) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, password, mustResetPassword: false } : u)),
+    }));
+  }, []);
+
+  const toggleAttendance = useCallback((memberId: string) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === memberId
+          ? { ...u, attendanceToday: !u.attendanceToday, streak: (u.streak ?? 0) + (u.attendanceToday ? -1 : 1) }
+          : u,
+      ),
+    }));
+  }, []);
+
+  const decideRequest = useCallback((id: string, status: "approved" | "rejected") => {
+    setState((s) => ({ ...s, requests: s.requests.map((r) => (r.id === id ? { ...r, status } : r)) }));
+  }, []);
+
+  const requestPlan = useCallback((goal: string) => {
+    setState((s) => {
+      const me = s.users.find((u) => u.id === s.currentUserId);
+      if (!me?.gymId) return s;
+      const req: PlanRequest = {
+        id: `r_${uid()}`, memberId: me.id, gymId: me.gymId, goal, requestedAt: iso(new Date()), status: "pending",
+        workout: seedWorkout, diet: seedDiet,
+      };
+      return { ...s, requests: [req, ...s.requests] };
+    });
+  }, []);
+
+  const toggleChecklist = useCallback((kind: "workout" | "diet", id: string) => {
+    setState((s) => {
+      const key = kind === "workout" ? "workoutChecklist" : "dietChecklist";
+      return { ...s, [key]: s[key].map((i) => (i.id === id ? { ...i, done: !i.done } : i)) } as State;
+    });
+  }, []);
+
+
+  const updatePricing = useCallback<Ctx["updatePricing"]>((pricing) => {
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      return { ...s, gyms: s.gyms.map((g) => (g.id === actor.gymId ? { ...g, pricing } : g)) };
+    });
+  }, []);
+
+  const purchaseMembership = useCallback<Ctx["purchaseMembership"]>((months) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const me = s.users.find((u) => u.id === s.currentUserId);
+      if (!me || me.role !== "member") {
+        res = { ok: false, error: "Only members can buy a membership" };
+        return s;
+      }
+      const gym = s.gyms.find((g) => g.id === me.gymId);
+      const pricing = gym?.pricing ?? DEFAULT_PRICING;
+      const amount = months === 1 ? pricing.m1 : months === 2 ? pricing.m2 : pricing.m3;
+      const start = new Date();
+      const expiry = addMonths(start, months);
+      const subscription: Subscription = {
+        plan: planLabel(months), status: "active", amount, months,
+        startDate: iso(start), expiryDate: iso(expiry), renewsOn: iso(expiry),
+      };
+      return { ...s, users: s.users.map((u) => (u.id === me.id ? { ...u, subscription } : u)) };
+    });
+    return res;
+  }, []);
+
+  const demoSignIn = useCallback<Ctx["demoSignIn"]>((role) => {
+    let res: { ok: boolean; error?: string; user?: User } = { ok: false, error: "No demo account available" };
+    setState((s) => {
+      const user = s.users.find((u) => u.role === role);
+      if (!user) return s;
+      res = { ok: true, user };
+      return { ...s, currentUserId: user.id };
+    });
+    return res;
+  }, []);
+
+  const value = useMemo<Ctx>(
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn],
+  );
+
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error("useStore must be used inside StoreProvider");
+  return ctx;
+}
+
+export const roleHome: Record<Role, string> = {
+  super_admin: "/super-admin",
+  gym_owner: "/gym-owner",
+  trainer: "/trainer-portal",
+  member: "/member-portal",
+};

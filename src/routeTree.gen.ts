@@ -10,33 +10,141 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as GymOwnerRouteImport } from './routes/gym-owner'
+import { Route as JoinRouteImport } from './routes/join'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MemberPortalRouteImport } from './routes/member-portal'
+import { Route as RegisterGymRouteImport } from './routes/register-gym'
+import { Route as SuperAdminRouteImport } from './routes/super-admin'
+import { Route as TrainerPortalRouteImport } from './routes/trainer-portal'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GymOwnerRoute = GymOwnerRouteImport.update({
+  id: '/gym-owner',
+  path: '/gym-owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberPortalRoute = MemberPortalRouteImport.update({
+  id: '/member-portal',
+  path: '/member-portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterGymRoute = RegisterGymRouteImport.update({
+  id: '/register-gym',
+  path: '/register-gym',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuperAdminRoute = SuperAdminRouteImport.update({
+  id: '/super-admin',
+  path: '/super-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrainerPortalRoute = TrainerPortalRouteImport.update({
+  id: '/trainer-portal',
+  path: '/trainer-portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/checkout': typeof CheckoutRoute
+  '/gym-owner': typeof GymOwnerRoute
+  '/join': typeof JoinRoute
+  '/login': typeof LoginRoute
+  '/member-portal': typeof MemberPortalRoute
+  '/register-gym': typeof RegisterGymRoute
+  '/super-admin': typeof SuperAdminRoute
+  '/trainer-portal': typeof TrainerPortalRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/checkout': typeof CheckoutRoute
+  '/gym-owner': typeof GymOwnerRoute
+  '/join': typeof JoinRoute
+  '/login': typeof LoginRoute
+  '/member-portal': typeof MemberPortalRoute
+  '/register-gym': typeof RegisterGymRoute
+  '/super-admin': typeof SuperAdminRoute
+  '/trainer-portal': typeof TrainerPortalRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/checkout': typeof CheckoutRoute
+  '/gym-owner': typeof GymOwnerRoute
+  '/join': typeof JoinRoute
+  '/login': typeof LoginRoute
+  '/member-portal': typeof MemberPortalRoute
+  '/register-gym': typeof RegisterGymRoute
+  '/super-admin': typeof SuperAdminRoute
+  '/trainer-portal': typeof TrainerPortalRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/checkout'
+    | '/gym-owner'
+    | '/join'
+    | '/login'
+    | '/member-portal'
+    | '/register-gym'
+    | '/super-admin'
+    | '/trainer-portal'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/checkout'
+    | '/gym-owner'
+    | '/join'
+    | '/login'
+    | '/member-portal'
+    | '/register-gym'
+    | '/super-admin'
+    | '/trainer-portal'
+  id:
+    | '__root__'
+    | '/'
+    | '/checkout'
+    | '/gym-owner'
+    | '/join'
+    | '/login'
+    | '/member-portal'
+    | '/register-gym'
+    | '/super-admin'
+    | '/trainer-portal'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CheckoutRoute: typeof CheckoutRoute
+  GymOwnerRoute: typeof GymOwnerRoute
+  JoinRoute: typeof JoinRoute
+  LoginRoute: typeof LoginRoute
+  MemberPortalRoute: typeof MemberPortalRoute
+  RegisterGymRoute: typeof RegisterGymRoute
+  SuperAdminRoute: typeof SuperAdminRoute
+  TrainerPortalRoute: typeof TrainerPortalRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,22 +156,76 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gym-owner': {
+      id: '/gym-owner'
+      path: '/gym-owner'
+      fullPath: '/gym-owner'
+      preLoaderRoute: typeof GymOwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member-portal': {
+      id: '/member-portal'
+      path: '/member-portal'
+      fullPath: '/member-portal'
+      preLoaderRoute: typeof MemberPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register-gym': {
+      id: '/register-gym'
+      path: '/register-gym'
+      fullPath: '/register-gym'
+      preLoaderRoute: typeof RegisterGymRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/super-admin': {
+      id: '/super-admin'
+      path: '/super-admin'
+      fullPath: '/super-admin'
+      preLoaderRoute: typeof SuperAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trainer-portal': {
+      id: '/trainer-portal'
+      path: '/trainer-portal'
+      fullPath: '/trainer-portal'
+      preLoaderRoute: typeof TrainerPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CheckoutRoute: CheckoutRoute,
+  GymOwnerRoute: GymOwnerRoute,
+  JoinRoute: JoinRoute,
+  LoginRoute: LoginRoute,
+  MemberPortalRoute: MemberPortalRoute,
+  RegisterGymRoute: RegisterGymRoute,
+  SuperAdminRoute: SuperAdminRoute,
+  TrainerPortalRoute: TrainerPortalRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
