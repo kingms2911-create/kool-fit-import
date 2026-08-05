@@ -216,8 +216,7 @@ type Ctx = {
   demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
 };
 
-  demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
-};
+
 
 const StoreContext = createContext<Ctx | null>(null);
 const KEY = "koolfit-state-v2";
