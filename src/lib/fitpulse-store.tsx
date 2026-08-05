@@ -304,7 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const gymId = `gym_${uid()}`;
       const ownerId = `u_${uid()}`;
-      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: v.slug.slice(0, 5).toUpperCase() + "24", ownerId, plan: "Starter", mrr: 0 };
+      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: normalizeGymCode(v.slug.slice(0, 5) + "24"), ownerId, plan: "Starter", mrr: 0 };
       const owner: User = { id: ownerId, name: v.ownerName, email: v.email, password: v.password, role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
       return { ...s, gyms: [...s.gyms, gym], users: [...s.users, owner], currentUserId: ownerId };
     });
