@@ -34,13 +34,16 @@ const statusStyles: Record<string, string> = {
 };
 
 function OwnerDashboard() {
-  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing } = useStore();
+  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing, approveMemberPayment } =
+    useStore();
   const [modal, setModal] = useState<null | "member" | "trainer">(null);
 
-  const members = useMemo(
+  const gymMembers = useMemo(
     () => state.users.filter((u) => u.role === "member" && u.gymId === currentUser?.gymId),
     [state.users, currentUser],
   );
+  const pendingMembers = gymMembers.filter((m) => m.status === "pending_approval");
+  const members = gymMembers.filter((m) => m.status !== "pending_approval");
   const trainers = state.users.filter((u) => u.role === "trainer" && u.gymId === currentUser?.gymId);
   const mrr = members.reduce((sum, m) => sum + (m.subscription?.amount ?? 0), 0);
   const totalRevenue = mrr * 9 + (currentGym?.mrr ?? 0);
@@ -71,7 +74,52 @@ function OwnerDashboard() {
         onSave={updatePricing}
       />
 
-
+      <GlassCard className="mt-6">
+        <div className="flex items-center gap-2">
+          <Clock className="size-4 text-chart-3" />
+          <h2 className="text-lg font-semibold">Pending approvals</h2>
+          {pendingMembers.length ? (
+            <span className="rounded-full bg-chart-3/15 px-2.5 py-0.5 text-xs font-medium text-chart-3">
+              {pendingMembers.length}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Members who chose “Pay at Gym”. Approving unlocks their dashboard immediately.
+        </p>
+        <div className="mt-4 space-y-3">
+          {pendingMembers.length === 0 ? (
+            <p className="rounded-xl border border-border/60 bg-white/[0.03] p-3 text-sm text-muted-foreground">
+              No members waiting for cash payment approval.
+            </p>
+          ) : (
+            pendingMembers.map((m) => {
+              const plan = m.requestedMonths ?? 1;
+              const pricing = currentGym?.pricing ?? DEFAULT_PRICING;
+              const amount = plan === 1 ? pricing.m1 : plan === 2 ? pricing.m2 : pricing.m3;
+              return (
+                <div
+                  key={m.id}
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-chart-3/40 bg-chart-3/[0.06] p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{m.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {m.email} · {planLabel(plan)} · ₹{amount.toLocaleString("en-IN")} due in cash
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-medium text-destructive">
+                    unpaid
+                  </span>
+                  <Button size="sm" onClick={() => approveMemberPayment(m.id)}>
+                    <Check className="size-4" /> Approve &amp; Mark Paid
+                  </Button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </GlassCard>
 
       <GlassCard className="mt-6">
         <h2 className="text-lg font-semibold">Active members &amp; subscriptions</h2>
@@ -102,6 +150,7 @@ function OwnerDashboard() {
           ))}
         </div>
       </GlassCard>
+
 
       {modal ? (
         <FormModal
