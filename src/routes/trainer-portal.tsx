@@ -97,7 +97,7 @@ function TrainerPortal() {
       </div>
 
       {open ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4">
           <div className="glass-strong max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-6">
             <div className="flex items-start justify-between gap-3">
               <div>

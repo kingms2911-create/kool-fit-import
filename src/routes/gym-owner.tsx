@@ -252,7 +252,7 @@ function FormModal({
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4">
       <form
         className="glass-strong w-full max-w-md rounded-2xl p-6"
         onSubmit={(e) => {
