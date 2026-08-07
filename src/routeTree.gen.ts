@@ -22,6 +22,7 @@ import { Route as OwnerLeadsRouteImport } from './routes/owner-leads'
 import { Route as OwnerMembersRouteImport } from './routes/owner-members'
 import { Route as OwnerPlansRouteImport } from './routes/owner-plans'
 import { Route as RegisterGymRouteImport } from './routes/register-gym'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as TrainerPortalRouteImport } from './routes/trainer-portal'
 
@@ -90,6 +91,11 @@ const RegisterGymRoute = RegisterGymRouteImport.update({
   path: '/register-gym',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuperAdminRoute = SuperAdminRouteImport.update({
   id: '/super-admin',
   path: '/super-admin',
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/owner-members': typeof OwnerMembersRoute
   '/owner-plans': typeof OwnerPlansRoute
   '/register-gym': typeof RegisterGymRoute
+  '/signup': typeof SignupRoute
   '/super-admin': typeof SuperAdminRoute
   '/trainer-portal': typeof TrainerPortalRoute
 }
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/owner-members': typeof OwnerMembersRoute
   '/owner-plans': typeof OwnerPlansRoute
   '/register-gym': typeof RegisterGymRoute
+  '/signup': typeof SignupRoute
   '/super-admin': typeof SuperAdminRoute
   '/trainer-portal': typeof TrainerPortalRoute
 }
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/owner-members': typeof OwnerMembersRoute
   '/owner-plans': typeof OwnerPlansRoute
   '/register-gym': typeof RegisterGymRoute
+  '/signup': typeof SignupRoute
   '/super-admin': typeof SuperAdminRoute
   '/trainer-portal': typeof TrainerPortalRoute
 }
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/owner-members'
     | '/owner-plans'
     | '/register-gym'
+    | '/signup'
     | '/super-admin'
     | '/trainer-portal'
   fileRoutesByTo: FileRoutesByTo
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/owner-members'
     | '/owner-plans'
     | '/register-gym'
+    | '/signup'
     | '/super-admin'
     | '/trainer-portal'
   id:
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/owner-members'
     | '/owner-plans'
     | '/register-gym'
+    | '/signup'
     | '/super-admin'
     | '/trainer-portal'
   fileRoutesById: FileRoutesById
@@ -221,6 +233,7 @@ export interface RootRouteChildren {
   OwnerMembersRoute: typeof OwnerMembersRoute
   OwnerPlansRoute: typeof OwnerPlansRoute
   RegisterGymRoute: typeof RegisterGymRoute
+  SignupRoute: typeof SignupRoute
   SuperAdminRoute: typeof SuperAdminRoute
   TrainerPortalRoute: typeof TrainerPortalRoute
 }
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterGymRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/super-admin': {
       id: '/super-admin'
       path: '/super-admin'
@@ -349,6 +369,7 @@ const rootRouteChildren: RootRouteChildren = {
   OwnerMembersRoute: OwnerMembersRoute,
   OwnerPlansRoute: OwnerPlansRoute,
   RegisterGymRoute: RegisterGymRoute,
+  SignupRoute: SignupRoute,
   SuperAdminRoute: SuperAdminRoute,
   TrainerPortalRoute: TrainerPortalRoute,
 }
