@@ -18,14 +18,17 @@ export function AppShell({
   role,
   title,
   subtitle,
+  nav,
   children,
 }: {
   role: Role;
   title: string;
   subtitle: string;
+  /** module tab bar rendered under the header */
+  nav?: ReactNode;
   children: ReactNode;
 }) {
-  const { currentUser, currentGym, signOut } = useStore();
+  const { state, currentUser, currentGym, signOut } = useStore();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -115,8 +118,13 @@ export function AppShell({
 
 
   return (
-    <div className="min-h-screen pb-16">
+    <div className="min-h-screen pb-24">
       <PasswordResetModal />
+      {state.guest ? (
+        <div className="sticky top-0 z-50 bg-primary px-4 py-2 text-center text-xs font-medium text-primary-foreground">
+          Like this app? Ask your Gym Owner to register you! · Read-only demo preview
+        </div>
+      ) : null}
       <header className="sticky top-0 z-40 glass-strong border-b border-border/60">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link to="/login" className="flex items-center gap-2">
@@ -145,9 +153,12 @@ export function AppShell({
             <span className="hidden sm:inline">Sign out</span>
           </Button>
         </div>
+        {nav ? (
+          <div className="mx-auto max-w-6xl overflow-x-auto px-4 pb-3 sm:px-6">{nav}</div>
+        ) : null}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-6xl px-4 py-6 pb-24 sm:px-6 sm:py-8">
         <div className="mb-6">
           <h1 className="text-2xl font-semibold sm:text-3xl">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>

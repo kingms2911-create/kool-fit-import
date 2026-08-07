@@ -17,6 +17,10 @@ export type Gym = {
   plan: string;
   mrr: number;
   pricing?: Pricing;
+  /** contact + location details shown to members */
+  ownerPhone?: string;
+  timings?: string;
+  address?: string;
 };
 
 export type Subscription = {
@@ -55,7 +59,32 @@ export type User = {
   paymentMethod?: PaymentMethod;
   /** plan length the member picked at sign-up, granted on approval */
   requestedMonths?: 1 | 2 | 3;
+  /** member asked to renew at the front desk and is waiting for the owner */
+  renewalPending?: boolean;
+  /** plan assigned by the owner / trainer */
+  assignedPlan?: AssignedPlan;
 };
+
+export type AssignedPlan = {
+  goal: string;
+  assignedAt: string;
+  workout: PlanExercise[];
+  diet: PlanMeal[];
+};
+
+export type LeadStatus = "new" | "contacted" | "joined" | "lost";
+
+export type Lead = {
+  id: string;
+  gymId: string;
+  name: string;
+  phone: string;
+  note: string;
+  status: LeadStatus;
+  createdAt: string;
+};
+
+export type CheckIn = { id: string; memberId: string; gymId: string; at: string };
 
 /** Gym codes compare case-insensitively and ignore surrounding whitespace. */
 export const normalizeGymCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
@@ -112,6 +141,10 @@ type State = {
   currentUserId: string | null;
   workoutChecklist: ChecklistItem[];
   dietChecklist: ChecklistItem[];
+  leads: Lead[];
+  checkins: CheckIn[];
+  /** read-only guest preview mode */
+  guest: boolean;
 };
 
 const iso = (d: Date) => d.toISOString();
@@ -168,7 +201,7 @@ function seed(): State {
 
   return {
     users,
-    gyms: [{ id: gymId, name: "Pulse Strength Club", slug: "pulse-strength", code: "PULSE24", ownerId: "u_owner", plan: "Growth", mrr: 4820, pricing: { ...DEFAULT_PRICING } }],
+    gyms: [{ id: gymId, name: "Pulse Strength Club", slug: "pulse-strength", code: "PULSE24", ownerId: "u_owner", plan: "Growth", mrr: 4820, pricing: { ...DEFAULT_PRICING }, ownerPhone: "+91 98200 44111", timings: "Mon–Sat 5:30 AM – 10:30 PM · Sun 7 AM – 1 PM", address: "12 Marine Lines, Mumbai 400020" }],
 
     requests: [
       { id: "r1", memberId: "u_member", gymId, goal: "Lean bulk — 8 week hypertrophy block", requestedAt: iso(today), status: "pending", workout: seedWorkout, diet: seedDiet },
@@ -183,6 +216,14 @@ function seed(): State {
       { id: "w5", label: "Plank Hold", detail: "3 × 60s", done: false },
     ],
     dietChecklist: seedDiet.map((m, i) => ({ id: `d${i}`, label: `${m.time} · ${m.meal}`, detail: m.macros, done: i < 2 })),
+    leads: [
+      { id: "l1", gymId, name: "Ritika Sharma", phone: "+91 98111 20455", note: "Walked in, asked about morning batch", status: "new", createdAt: iso(today) },
+      { id: "l2", gymId, name: "Arjun Mehta", phone: "+91 99870 33210", note: "Instagram enquiry — personal training", status: "contacted", createdAt: iso(today) },
+    ],
+    checkins: [
+      { id: "c1", memberId: "u_member", gymId, at: iso(today) },
+    ],
+    guest: false,
   };
 }
 
@@ -192,7 +233,7 @@ type Ctx = {
   currentGym: Gym | null;
   signIn: (email: string, password: string) => { ok: boolean; error?: string; user?: User };
   signOut: () => void;
-  registerGym: (v: { gymName: string; slug: string; ownerName: string; email: string; password: string }) => { ok: boolean; error?: string };
+  registerGym: (v: { gymName: string; slug: string; ownerName: string; email: string; password: string; phone?: string; timings?: string; address?: string }) => { ok: boolean; error?: string };
   joinAsMember: (v: {
     code: string;
     name: string;
@@ -214,6 +255,14 @@ type Ctx = {
   updatePricing: (pricing: Pricing) => void;
   purchaseMembership: (months: 1 | 2 | 3) => { ok: boolean; error?: string };
   demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
+  guestSignIn: () => { ok: boolean; error?: string };
+  requestRenewal: () => void;
+  approveRenewal: (memberId: string) => void;
+  setMemberActive: (memberId: string, active: boolean) => void;
+  assignPlan: (memberId: string, plan: { goal: string; workout: PlanExercise[]; diet: PlanMeal[] }) => void;
+  addLead: (v: { name: string; phone: string; note: string }) => void;
+  setLeadStatus: (id: string, status: LeadStatus) => void;
+  checkInMember: (memberId: string) => void;
 };
 
 
@@ -226,6 +275,9 @@ const LEGACY_KEY = "fitpulse-state-v1";
 function migrate(s: State): State {
   return {
     ...s,
+    leads: s.leads ?? [],
+    checkins: s.checkins ?? [],
+    guest: false,
     gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
     users: s.users.map((u) => {
       if (u.role !== "member") return u;
@@ -304,8 +356,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const gymId = `gym_${uid()}`;
       const ownerId = `u_${uid()}`;
-      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: normalizeGymCode(v.slug.slice(0, 5) + "24"), ownerId, plan: "Starter", mrr: 0 };
-      const owner: User = { id: ownerId, name: v.ownerName, email: v.email, password: v.password, role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
+      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: normalizeGymCode(v.slug.slice(0, 5) + "24"), ownerId, plan: "Starter", mrr: 0, pricing: { ...DEFAULT_PRICING }, ownerPhone: v.phone ?? "", timings: v.timings ?? "6:00 AM – 10:00 PM", address: v.address ?? "" };
+      const owner: User = { id: ownerId, name: v.ownerName, email: v.email, phone: v.phone, password: v.password, role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
       return { ...s, gyms: [...s.gyms, gym], users: [...s.users, owner], currentUserId: ownerId };
     });
     return res;
@@ -489,9 +541,98 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return res;
   }, []);
 
+  /** Read-only preview: signs into the demo member account with a guest banner. */
+  const guestSignIn = useCallback<Ctx["guestSignIn"]>(() => {
+    let res: { ok: boolean; error?: string } = { ok: false, error: "Demo data unavailable" };
+    setState((s) => {
+      const user = s.users.find((u) => u.role === "member" && u.status !== "pending_approval");
+      if (!user) return s;
+      res = { ok: true };
+      return { ...s, currentUserId: user.id, guest: true };
+    });
+    return res;
+  }, []);
+
+  const requestRenewal = useCallback(() => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, renewalPending: true } : u)),
+    }));
+  }, []);
+
+  const approveRenewal = useCallback<Ctx["approveRenewal"]>(
+    (memberId) => {
+      setState((s) => ({
+        ...s,
+        users: s.users.map((u) => (u.id === memberId ? { ...u, renewalPending: false } : u)),
+      }));
+      activate(memberId, undefined);
+    },
+    [activate],
+  );
+
+  const setMemberActive = useCallback<Ctx["setMemberActive"]>((memberId, active) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === memberId
+          ? {
+              ...u,
+              status: active ? ("active" as const) : ("pending_approval" as const),
+              paymentStatus: active ? ("paid" as const) : ("unpaid" as const),
+            }
+          : u,
+      ),
+    }));
+  }, []);
+
+  const assignPlan = useCallback<Ctx["assignPlan"]>((memberId, plan) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === memberId ? { ...u, assignedPlan: { ...plan, assignedAt: iso(new Date()) } } : u,
+      ),
+    }));
+  }, []);
+
+  const addLead = useCallback<Ctx["addLead"]>((v) => {
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      const lead: Lead = {
+        id: `l_${uid()}`, gymId: actor.gymId, name: v.name, phone: v.phone, note: v.note,
+        status: "new", createdAt: iso(new Date()),
+      };
+      return { ...s, leads: [lead, ...s.leads] };
+    });
+  }, []);
+
+  const setLeadStatus = useCallback<Ctx["setLeadStatus"]>((id, status) => {
+    setState((s) => ({ ...s, leads: s.leads.map((l) => (l.id === id ? { ...l, status } : l)) }));
+  }, []);
+
+  const checkInMember = useCallback<Ctx["checkInMember"]>((memberId) => {
+    setState((s) => {
+      const member = s.users.find((u) => u.id === memberId);
+      if (!member?.gymId) return s;
+      const entry: CheckIn = { id: `c_${uid()}`, memberId, gymId: member.gymId, at: iso(new Date()) };
+      return {
+        ...s,
+        checkins: [entry, ...s.checkins],
+        users: s.users.map((u) =>
+          u.id === memberId && !u.attendanceToday
+            ? { ...u, attendanceToday: true, streak: (u.streak ?? 0) + 1 }
+            : u,
+        ),
+      };
+    });
+  }, []);
+
+
+
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember],
   );
 
 

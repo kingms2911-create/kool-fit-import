@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
+import { OwnerTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,7 +36,7 @@ const statusStyles: Record<string, string> = {
 };
 
 function OwnerDashboard() {
-  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing, approveMemberPayment } =
+  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing, approveMemberPayment, approveRenewal } =
     useStore();
   const [modal, setModal] = useState<null | "member" | "trainer">(null);
 
@@ -44,6 +45,7 @@ function OwnerDashboard() {
     [state.users, currentUser],
   );
   const pendingMembers = gymMembers.filter((m) => m.status === "pending_approval");
+  const renewalMembers = gymMembers.filter((m) => m.renewalPending);
   const members = gymMembers.filter((m) => m.status !== "pending_approval");
   const trainers = state.users.filter((u) => u.role === "trainer" && u.gymId === currentUser?.gymId);
   const mrr = members.reduce((sum, m) => sum + (m.subscription?.amount ?? 0), 0);
@@ -54,6 +56,7 @@ function OwnerDashboard() {
       role="gym_owner"
       title="Business overview"
       subtitle={`Gym code ${currentGym?.code ?? "—"} · finances visible to you only`}
+      nav={<OwnerTabs />}
     >
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat icon={<TrendingUp className="size-4" />} label="MRR" value={`₹${mrr.toLocaleString("en-IN")}`} hint="Recurring monthly" />
@@ -118,6 +121,45 @@ function OwnerDashboard() {
                 </div>
               );
             })
+          )}
+        </div>
+      </GlassCard>
+
+      <GlassCard className="mt-6">
+        <div className="flex items-center gap-2">
+          <Clock className="size-4 text-chart-3" />
+          <h2 className="text-lg font-semibold">Renewal approvals</h2>
+          {renewalMembers.length ? (
+            <span className="rounded-full bg-chart-3/15 px-2.5 py-0.5 text-xs font-medium text-chart-3">
+              {renewalMembers.length}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Members who asked to renew at the front desk.
+        </p>
+        <div className="mt-4 space-y-3">
+          {renewalMembers.length === 0 ? (
+            <p className="rounded-xl border border-border/60 bg-white/[0.03] p-3 text-sm text-muted-foreground">
+              No pending renewal requests.
+            </p>
+          ) : (
+            renewalMembers.map((m) => (
+              <div
+                key={m.id}
+                className="flex flex-wrap items-center gap-3 rounded-xl border border-chart-3/40 bg-chart-3/[0.06] p-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{m.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {m.email} · renewal requested
+                  </p>
+                </div>
+                <Button size="sm" onClick={() => approveRenewal(m.id)}>
+                  <Check className="size-4" /> Approve &amp; Mark Active
+                </Button>
+              </div>
+            ))
           )}
         </div>
       </GlassCard>
@@ -252,7 +294,7 @@ function FormModal({
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4">
       <form
         className="glass-strong w-full max-w-md rounded-2xl p-6"
         onSubmit={(e) => {

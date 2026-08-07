@@ -30,7 +30,7 @@ export const Route = createFileRoute("/login")({
 
 
 function LoginPage() {
-  const { signIn, demoSignIn } = useStore();
+  const { signIn, demoSignIn, guestSignIn } = useStore();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -95,12 +95,28 @@ function LoginPage() {
           </div>
 
           <div className="mt-4 flex flex-col gap-2 text-center text-sm">
+            <Link to="/signup" className="text-primary hover:underline">
+              Create account (Gym Owner or Member)
+            </Link>
             <Link to="/register-gym" className="text-primary hover:underline">
               Register New Gym
             </Link>
             <Link to="/join" className="text-primary hover:underline">
               Join as Member with Gym Code
             </Link>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 w-full border-border/70 bg-white/5"
+              onClick={() => {
+                const res = guestSignIn();
+                if (!res.ok) return setError(res.error ?? "Demo unavailable");
+                setError("");
+                void navigate({ to: "/member-portal" });
+              }}
+            >
+              Explore Demo / Guest View
+            </Button>
             <button
               type="button"
               className="text-xs text-muted-foreground hover:text-foreground"
