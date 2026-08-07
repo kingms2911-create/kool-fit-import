@@ -17,6 +17,10 @@ export type Gym = {
   plan: string;
   mrr: number;
   pricing?: Pricing;
+  /** contact + location details shown to members */
+  ownerPhone?: string;
+  timings?: string;
+  address?: string;
 };
 
 export type Subscription = {
@@ -55,7 +59,32 @@ export type User = {
   paymentMethod?: PaymentMethod;
   /** plan length the member picked at sign-up, granted on approval */
   requestedMonths?: 1 | 2 | 3;
+  /** member asked to renew at the front desk and is waiting for the owner */
+  renewalPending?: boolean;
+  /** plan assigned by the owner / trainer */
+  assignedPlan?: AssignedPlan;
 };
+
+export type AssignedPlan = {
+  goal: string;
+  assignedAt: string;
+  workout: PlanExercise[];
+  diet: PlanMeal[];
+};
+
+export type LeadStatus = "new" | "contacted" | "joined" | "lost";
+
+export type Lead = {
+  id: string;
+  gymId: string;
+  name: string;
+  phone: string;
+  note: string;
+  status: LeadStatus;
+  createdAt: string;
+};
+
+export type CheckIn = { id: string; memberId: string; gymId: string; at: string };
 
 /** Gym codes compare case-insensitively and ignore surrounding whitespace. */
 export const normalizeGymCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
@@ -112,6 +141,10 @@ type State = {
   currentUserId: string | null;
   workoutChecklist: ChecklistItem[];
   dietChecklist: ChecklistItem[];
+  leads: Lead[];
+  checkins: CheckIn[];
+  /** read-only guest preview mode */
+  guest: boolean;
 };
 
 const iso = (d: Date) => d.toISOString();
@@ -183,6 +216,14 @@ function seed(): State {
       { id: "w5", label: "Plank Hold", detail: "3 × 60s", done: false },
     ],
     dietChecklist: seedDiet.map((m, i) => ({ id: `d${i}`, label: `${m.time} · ${m.meal}`, detail: m.macros, done: i < 2 })),
+    leads: [
+      { id: "l1", gymId, name: "Ritika Sharma", phone: "+91 98111 20455", note: "Walked in, asked about morning batch", status: "new", createdAt: iso(today) },
+      { id: "l2", gymId, name: "Arjun Mehta", phone: "+91 99870 33210", note: "Instagram enquiry — personal training", status: "contacted", createdAt: iso(today) },
+    ],
+    checkins: [
+      { id: "c1", memberId: "u_member", gymId, at: iso(today) },
+    ],
+    guest: false,
   };
 }
 
@@ -214,6 +255,14 @@ type Ctx = {
   updatePricing: (pricing: Pricing) => void;
   purchaseMembership: (months: 1 | 2 | 3) => { ok: boolean; error?: string };
   demoSignIn: (role: Role) => { ok: boolean; error?: string; user?: User };
+  guestSignIn: () => { ok: boolean; error?: string };
+  requestRenewal: () => void;
+  approveRenewal: (memberId: string) => void;
+  setMemberActive: (memberId: string, active: boolean) => void;
+  assignPlan: (memberId: string, plan: { goal: string; workout: PlanExercise[]; diet: PlanMeal[] }) => void;
+  addLead: (v: { name: string; phone: string; note: string }) => void;
+  setLeadStatus: (id: string, status: LeadStatus) => void;
+  checkInMember: (memberId: string) => void;
 };
 
 
@@ -226,6 +275,9 @@ const LEGACY_KEY = "fitpulse-state-v1";
 function migrate(s: State): State {
   return {
     ...s,
+    leads: s.leads ?? [],
+    checkins: s.checkins ?? [],
+    guest: false,
     gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
     users: s.users.map((u) => {
       if (u.role !== "member") return u;
