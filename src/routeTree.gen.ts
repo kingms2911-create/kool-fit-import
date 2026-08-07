@@ -17,6 +17,10 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MemberGymRouteImport } from './routes/member-gym'
 import { Route as MemberPlanRouteImport } from './routes/member-plan'
 import { Route as MemberPortalRouteImport } from './routes/member-portal'
+import { Route as OwnerAttendanceRouteImport } from './routes/owner-attendance'
+import { Route as OwnerLeadsRouteImport } from './routes/owner-leads'
+import { Route as OwnerMembersRouteImport } from './routes/owner-members'
+import { Route as OwnerPlansRouteImport } from './routes/owner-plans'
 import { Route as RegisterGymRouteImport } from './routes/register-gym'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as TrainerPortalRouteImport } from './routes/trainer-portal'
@@ -61,6 +65,26 @@ const MemberPortalRoute = MemberPortalRouteImport.update({
   path: '/member-portal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerAttendanceRoute = OwnerAttendanceRouteImport.update({
+  id: '/owner-attendance',
+  path: '/owner-attendance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerLeadsRoute = OwnerLeadsRouteImport.update({
+  id: '/owner-leads',
+  path: '/owner-leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerMembersRoute = OwnerMembersRouteImport.update({
+  id: '/owner-members',
+  path: '/owner-members',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerPlansRoute = OwnerPlansRouteImport.update({
+  id: '/owner-plans',
+  path: '/owner-plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterGymRoute = RegisterGymRouteImport.update({
   id: '/register-gym',
   path: '/register-gym',
@@ -86,6 +110,10 @@ export interface FileRoutesByFullPath {
   '/member-gym': typeof MemberGymRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/owner-attendance': typeof OwnerAttendanceRoute
+  '/owner-leads': typeof OwnerLeadsRoute
+  '/owner-members': typeof OwnerMembersRoute
+  '/owner-plans': typeof OwnerPlansRoute
   '/register-gym': typeof RegisterGymRoute
   '/super-admin': typeof SuperAdminRoute
   '/trainer-portal': typeof TrainerPortalRoute
@@ -99,6 +127,10 @@ export interface FileRoutesByTo {
   '/member-gym': typeof MemberGymRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/owner-attendance': typeof OwnerAttendanceRoute
+  '/owner-leads': typeof OwnerLeadsRoute
+  '/owner-members': typeof OwnerMembersRoute
+  '/owner-plans': typeof OwnerPlansRoute
   '/register-gym': typeof RegisterGymRoute
   '/super-admin': typeof SuperAdminRoute
   '/trainer-portal': typeof TrainerPortalRoute
@@ -113,6 +145,10 @@ export interface FileRoutesById {
   '/member-gym': typeof MemberGymRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/owner-attendance': typeof OwnerAttendanceRoute
+  '/owner-leads': typeof OwnerLeadsRoute
+  '/owner-members': typeof OwnerMembersRoute
+  '/owner-plans': typeof OwnerPlansRoute
   '/register-gym': typeof RegisterGymRoute
   '/super-admin': typeof SuperAdminRoute
   '/trainer-portal': typeof TrainerPortalRoute
@@ -128,6 +164,10 @@ export interface FileRouteTypes {
     | '/member-gym'
     | '/member-plan'
     | '/member-portal'
+    | '/owner-attendance'
+    | '/owner-leads'
+    | '/owner-members'
+    | '/owner-plans'
     | '/register-gym'
     | '/super-admin'
     | '/trainer-portal'
@@ -141,6 +181,10 @@ export interface FileRouteTypes {
     | '/member-gym'
     | '/member-plan'
     | '/member-portal'
+    | '/owner-attendance'
+    | '/owner-leads'
+    | '/owner-members'
+    | '/owner-plans'
     | '/register-gym'
     | '/super-admin'
     | '/trainer-portal'
@@ -154,6 +198,10 @@ export interface FileRouteTypes {
     | '/member-gym'
     | '/member-plan'
     | '/member-portal'
+    | '/owner-attendance'
+    | '/owner-leads'
+    | '/owner-members'
+    | '/owner-plans'
     | '/register-gym'
     | '/super-admin'
     | '/trainer-portal'
@@ -168,6 +216,10 @@ export interface RootRouteChildren {
   MemberGymRoute: typeof MemberGymRoute
   MemberPlanRoute: typeof MemberPlanRoute
   MemberPortalRoute: typeof MemberPortalRoute
+  OwnerAttendanceRoute: typeof OwnerAttendanceRoute
+  OwnerLeadsRoute: typeof OwnerLeadsRoute
+  OwnerMembersRoute: typeof OwnerMembersRoute
+  OwnerPlansRoute: typeof OwnerPlansRoute
   RegisterGymRoute: typeof RegisterGymRoute
   SuperAdminRoute: typeof SuperAdminRoute
   TrainerPortalRoute: typeof TrainerPortalRoute
@@ -231,6 +283,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberPortalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner-attendance': {
+      id: '/owner-attendance'
+      path: '/owner-attendance'
+      fullPath: '/owner-attendance'
+      preLoaderRoute: typeof OwnerAttendanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner-leads': {
+      id: '/owner-leads'
+      path: '/owner-leads'
+      fullPath: '/owner-leads'
+      preLoaderRoute: typeof OwnerLeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner-members': {
+      id: '/owner-members'
+      path: '/owner-members'
+      fullPath: '/owner-members'
+      preLoaderRoute: typeof OwnerMembersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner-plans': {
+      id: '/owner-plans'
+      path: '/owner-plans'
+      fullPath: '/owner-plans'
+      preLoaderRoute: typeof OwnerPlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register-gym': {
       id: '/register-gym'
       path: '/register-gym'
@@ -264,6 +344,10 @@ const rootRouteChildren: RootRouteChildren = {
   MemberGymRoute: MemberGymRoute,
   MemberPlanRoute: MemberPlanRoute,
   MemberPortalRoute: MemberPortalRoute,
+  OwnerAttendanceRoute: OwnerAttendanceRoute,
+  OwnerLeadsRoute: OwnerLeadsRoute,
+  OwnerMembersRoute: OwnerMembersRoute,
+  OwnerPlansRoute: OwnerPlansRoute,
   RegisterGymRoute: RegisterGymRoute,
   SuperAdminRoute: SuperAdminRoute,
   TrainerPortalRoute: TrainerPortalRoute,
