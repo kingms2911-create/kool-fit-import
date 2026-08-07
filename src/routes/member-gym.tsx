@@ -4,6 +4,7 @@ import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/fitpulse-store";
+import { telHref, waHref } from "@/lib/contact";
 
 export const Route = createFileRoute("/member-gym")({
   head: () => ({
@@ -20,10 +21,6 @@ export const Route = createFileRoute("/member-gym")({
   }),
   component: MemberGymPage,
 });
-
-export const telHref = (phone?: string) => `tel:${(phone ?? "").replace(/[^\d+]/g, "")}`;
-export const waHref = (phone?: string, text = "Hi! I have a question about my membership.") =>
-  `https://wa.me/${(phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 
 function MemberGymPage() {
   const { state, currentUser, currentGym } = useStore();
