@@ -14,6 +14,8 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as GymOwnerRouteImport } from './routes/gym-owner'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MemberGymRouteImport } from './routes/member-gym'
+import { Route as MemberPlanRouteImport } from './routes/member-plan'
 import { Route as MemberPortalRouteImport } from './routes/member-portal'
 import { Route as RegisterGymRouteImport } from './routes/register-gym'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
@@ -44,6 +46,16 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MemberGymRoute = MemberGymRouteImport.update({
+  id: '/member-gym',
+  path: '/member-gym',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberPlanRoute = MemberPlanRouteImport.update({
+  id: '/member-plan',
+  path: '/member-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MemberPortalRoute = MemberPortalRouteImport.update({
   id: '/member-portal',
   path: '/member-portal',
@@ -71,6 +83,8 @@ export interface FileRoutesByFullPath {
   '/gym-owner': typeof GymOwnerRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/member-gym': typeof MemberGymRoute
+  '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
   '/register-gym': typeof RegisterGymRoute
   '/super-admin': typeof SuperAdminRoute
@@ -82,6 +96,8 @@ export interface FileRoutesByTo {
   '/gym-owner': typeof GymOwnerRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/member-gym': typeof MemberGymRoute
+  '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
   '/register-gym': typeof RegisterGymRoute
   '/super-admin': typeof SuperAdminRoute
@@ -94,6 +110,8 @@ export interface FileRoutesById {
   '/gym-owner': typeof GymOwnerRoute
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
+  '/member-gym': typeof MemberGymRoute
+  '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
   '/register-gym': typeof RegisterGymRoute
   '/super-admin': typeof SuperAdminRoute
@@ -107,6 +125,8 @@ export interface FileRouteTypes {
     | '/gym-owner'
     | '/join'
     | '/login'
+    | '/member-gym'
+    | '/member-plan'
     | '/member-portal'
     | '/register-gym'
     | '/super-admin'
@@ -118,6 +138,8 @@ export interface FileRouteTypes {
     | '/gym-owner'
     | '/join'
     | '/login'
+    | '/member-gym'
+    | '/member-plan'
     | '/member-portal'
     | '/register-gym'
     | '/super-admin'
@@ -129,6 +151,8 @@ export interface FileRouteTypes {
     | '/gym-owner'
     | '/join'
     | '/login'
+    | '/member-gym'
+    | '/member-plan'
     | '/member-portal'
     | '/register-gym'
     | '/super-admin'
@@ -141,6 +165,8 @@ export interface RootRouteChildren {
   GymOwnerRoute: typeof GymOwnerRoute
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
+  MemberGymRoute: typeof MemberGymRoute
+  MemberPlanRoute: typeof MemberPlanRoute
   MemberPortalRoute: typeof MemberPortalRoute
   RegisterGymRoute: typeof RegisterGymRoute
   SuperAdminRoute: typeof SuperAdminRoute
@@ -184,6 +210,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/member-gym': {
+      id: '/member-gym'
+      path: '/member-gym'
+      fullPath: '/member-gym'
+      preLoaderRoute: typeof MemberGymRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member-plan': {
+      id: '/member-plan'
+      path: '/member-plan'
+      fullPath: '/member-plan'
+      preLoaderRoute: typeof MemberPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/member-portal': {
       id: '/member-portal'
       path: '/member-portal'
@@ -221,6 +261,8 @@ const rootRouteChildren: RootRouteChildren = {
   GymOwnerRoute: GymOwnerRoute,
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
+  MemberGymRoute: MemberGymRoute,
+  MemberPlanRoute: MemberPlanRoute,
   MemberPortalRoute: MemberPortalRoute,
   RegisterGymRoute: RegisterGymRoute,
   SuperAdminRoute: SuperAdminRoute,

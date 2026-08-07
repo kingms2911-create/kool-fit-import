@@ -1,10 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Flame, Sparkles, CheckCircle2, Circle, CalendarClock } from "lucide-react";
+import {
+  Flame,
+  Sparkles,
+  CheckCircle2,
+  Circle,
+  CalendarClock,
+  Building2,
+  Phone,
+  MessageCircle,
+  MapPin,
+} from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
+import { MemberTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
 import { useStore, type ChecklistItem } from "@/lib/fitpulse-store";
-
+import { telHref, waHref } from "@/lib/contact";
 
 export const Route = createFileRoute("/member-portal")({
   head: () => ({
@@ -13,7 +24,7 @@ export const Route = createFileRoute("/member-portal")({
       {
         name: "description",
         content:
-          "Track your attendance streak, tick off today's workout and diet checklist, and request a new AI plan from your trainer.",
+          "Track your attendance streak, tick off today's workout and diet checklist, request renewals and reach your trainer instantly.",
       },
       { property: "og:title", content: "Member Portal — Kool Fit AI" },
       {
@@ -26,15 +37,26 @@ export const Route = createFileRoute("/member-portal")({
 });
 
 function MemberPortal() {
-  const { state, currentUser, toggleChecklist, requestPlan } = useStore();
+  const { state, currentUser, currentGym, toggleChecklist, requestPlan, requestRenewal } = useStore();
   const [goal, setGoal] = useState("");
   const [sent, setSent] = useState(false);
 
+  const guest = state.guest;
   const myRequests = state.requests.filter((r) => r.memberId === currentUser?.id);
   const trainer = state.users.find((u) => u.id === currentUser?.trainerId);
+  const owner = state.users.find((u) => u.role === "gym_owner" && u.gymId === currentUser?.gymId);
+  const ownerPhone = currentGym?.ownerPhone ?? owner?.phone;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    currentGym?.address ?? currentGym?.name ?? "gym near me",
+  )}`;
 
   return (
-    <AppShell role="member" title="Today's session" subtitle={`Coached by ${trainer?.name ?? "your gym"}`}>
+    <AppShell
+      role="member"
+      title="Today's session"
+      subtitle={`Coached by ${trainer?.name ?? "your gym"}`}
+      nav={<MemberTabs />}
+    >
       <div className="grid gap-4 sm:grid-cols-3">
         <GlassCard className="sm:col-span-1">
           <div className="flex items-center gap-3">
@@ -65,6 +87,7 @@ function MemberPortal() {
               className="h-9 min-w-0 flex-1 rounded-md border border-input bg-white/5 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
             />
             <Button
+              disabled={guest}
               onClick={() => {
                 requestPlan(goal.trim() || "General fitness — trainer's pick");
                 setGoal("");
@@ -105,17 +128,78 @@ function MemberPortal() {
             </p>
           </div>
           <Button asChild variant="outline" className="border-border/70 bg-white/5">
-            <Link to="/checkout">Renew / change plan</Link>
+            <Link to="/checkout">Renew online</Link>
           </Button>
+          <Button
+            variant="outline"
+            className="border-chart-3/50 bg-chart-3/10 text-chart-3"
+            disabled={guest || currentUser?.renewalPending}
+            onClick={() => requestRenewal()}
+          >
+            <Building2 className="size-4" />
+            {currentUser?.renewalPending ? "Pending Approval at Gym" : "Pay at Gym / Request Renewal"}
+          </Button>
+        </div>
+        {currentUser?.renewalPending ? (
+          <p className="mt-3 rounded-xl border border-chart-3/40 bg-chart-3/[0.06] p-3 text-xs text-chart-3">
+            Renewal requested — pay at the front desk and the owner will mark it active.
+          </p>
+        ) : null}
+      </GlassCard>
+
+      <GlassCard className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold">Gym info & quick actions</h2>
+            <p className="text-xs text-muted-foreground">
+              {currentGym?.timings ?? "Timings not set"} · {currentGym?.address ?? "Address not added"}
+            </p>
+          </div>
+          <Button asChild variant="outline" className="border-border/70 bg-white/5">
+            <a href={mapsUrl} target="_blank" rel="noreferrer">
+              <MapPin className="size-4" /> Navigate to Gym
+            </a>
+          </Button>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Quick icon={<Phone className="size-4" />} label="Call Owner" href={telHref(ownerPhone)} />
+          <Quick icon={<MessageCircle className="size-4" />} label="WhatsApp Owner" href={waHref(ownerPhone)} />
+          <Quick icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainer?.phone)} />
+          <Quick
+            icon={<MessageCircle className="size-4" />}
+            label="WhatsApp Trainer"
+            href={waHref(trainer?.phone)}
+          />
         </div>
       </GlassCard>
 
-
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Checklist title="Today's workout" kind="workout" items={state.workoutChecklist} onToggle={toggleChecklist} />
-        <Checklist title="Today's diet" kind="diet" items={state.dietChecklist} onToggle={toggleChecklist} />
+        <Checklist
+          title="Today's target workout"
+          kind="workout"
+          items={state.workoutChecklist}
+          onToggle={toggleChecklist}
+          disabled={guest}
+        />
+        <Checklist
+          title="Today's diet"
+          kind="diet"
+          items={state.dietChecklist}
+          onToggle={toggleChecklist}
+          disabled={guest}
+        />
       </div>
     </AppShell>
+  );
+}
+
+function Quick({ icon, label, href }: { icon: React.ReactNode; label: string; href: string }) {
+  return (
+    <Button asChild variant="outline" className="h-11 w-full border-border/70 bg-white/5 text-xs">
+      <a href={href} target="_blank" rel="noreferrer">
+        {icon} {label}
+      </a>
+    </Button>
   );
 }
 
@@ -124,11 +208,13 @@ function Checklist({
   kind,
   items,
   onToggle,
+  disabled,
 }: {
   title: string;
   kind: "workout" | "diet";
   items: ChecklistItem[];
   onToggle: (kind: "workout" | "diet", id: string) => void;
+  disabled?: boolean;
 }) {
   const done = items.filter((i) => i.done).length;
   const pct = items.length ? Math.round((done / items.length) * 100) : 0;
@@ -147,8 +233,9 @@ function Checklist({
           <button
             key={i.id}
             type="button"
+            disabled={disabled}
             onClick={() => onToggle(kind, i.id)}
-            className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-white/[0.03] p-3 text-left transition-colors hover:bg-white/[0.06]"
+            className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-white/[0.03] p-3 text-left transition-colors hover:bg-white/[0.06] disabled:opacity-60"
           >
             {i.done ? (
               <CheckCircle2 className="size-5 shrink-0 text-primary" />
