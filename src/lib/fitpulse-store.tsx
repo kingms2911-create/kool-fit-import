@@ -201,7 +201,7 @@ function seed(): State {
 
   return {
     users,
-    gyms: [{ id: gymId, name: "Pulse Strength Club", slug: "pulse-strength", code: "PULSE24", ownerId: "u_owner", plan: "Growth", mrr: 4820, pricing: { ...DEFAULT_PRICING } }],
+    gyms: [{ id: gymId, name: "Pulse Strength Club", slug: "pulse-strength", code: "PULSE24", ownerId: "u_owner", plan: "Growth", mrr: 4820, pricing: { ...DEFAULT_PRICING }, ownerPhone: "+91 98200 44111", timings: "Mon–Sat 5:30 AM – 10:30 PM · Sun 7 AM – 1 PM", address: "12 Marine Lines, Mumbai 400020" }],
 
     requests: [
       { id: "r1", memberId: "u_member", gymId, goal: "Lean bulk — 8 week hypertrophy block", requestedAt: iso(today), status: "pending", workout: seedWorkout, diet: seedDiet },
@@ -233,7 +233,7 @@ type Ctx = {
   currentGym: Gym | null;
   signIn: (email: string, password: string) => { ok: boolean; error?: string; user?: User };
   signOut: () => void;
-  registerGym: (v: { gymName: string; slug: string; ownerName: string; email: string; password: string }) => { ok: boolean; error?: string };
+  registerGym: (v: { gymName: string; slug: string; ownerName: string; email: string; password: string; phone?: string; timings?: string; address?: string }) => { ok: boolean; error?: string };
   joinAsMember: (v: {
     code: string;
     name: string;
@@ -356,8 +356,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const gymId = `gym_${uid()}`;
       const ownerId = `u_${uid()}`;
-      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: normalizeGymCode(v.slug.slice(0, 5) + "24"), ownerId, plan: "Starter", mrr: 0 };
-      const owner: User = { id: ownerId, name: v.ownerName, email: v.email, password: v.password, role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
+      const gym: Gym = { id: gymId, name: v.gymName, slug: v.slug, code: normalizeGymCode(v.slug.slice(0, 5) + "24"), ownerId, plan: "Starter", mrr: 0, pricing: { ...DEFAULT_PRICING }, ownerPhone: v.phone ?? "", timings: v.timings ?? "6:00 AM – 10:00 PM", address: v.address ?? "" };
+      const owner: User = { id: ownerId, name: v.ownerName, email: v.email, phone: v.phone, password: v.password, role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()) };
       return { ...s, gyms: [...s.gyms, gym], users: [...s.users, owner], currentUserId: ownerId };
     });
     return res;
