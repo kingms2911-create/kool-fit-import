@@ -541,6 +541,95 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return res;
   }, []);
 
+  /** Read-only preview: signs into the demo member account with a guest banner. */
+  const guestSignIn = useCallback<Ctx["guestSignIn"]>(() => {
+    let res: { ok: boolean; error?: string } = { ok: false, error: "Demo data unavailable" };
+    setState((s) => {
+      const user = s.users.find((u) => u.role === "member" && u.status !== "pending_approval");
+      if (!user) return s;
+      res = { ok: true };
+      return { ...s, currentUserId: user.id, guest: true };
+    });
+    return res;
+  }, []);
+
+  const requestRenewal = useCallback(() => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, renewalPending: true } : u)),
+    }));
+  }, []);
+
+  const approveRenewal = useCallback<Ctx["approveRenewal"]>(
+    (memberId) => {
+      setState((s) => ({
+        ...s,
+        users: s.users.map((u) => (u.id === memberId ? { ...u, renewalPending: false } : u)),
+      }));
+      activate(memberId, undefined);
+    },
+    [activate],
+  );
+
+  const setMemberActive = useCallback<Ctx["setMemberActive"]>((memberId, active) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === memberId
+          ? {
+              ...u,
+              status: active ? ("active" as const) : ("pending_approval" as const),
+              paymentStatus: active ? ("paid" as const) : ("unpaid" as const),
+            }
+          : u,
+      ),
+    }));
+  }, []);
+
+  const assignPlan = useCallback<Ctx["assignPlan"]>((memberId, plan) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === memberId ? { ...u, assignedPlan: { ...plan, assignedAt: iso(new Date()) } } : u,
+      ),
+    }));
+  }, []);
+
+  const addLead = useCallback<Ctx["addLead"]>((v) => {
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      const lead: Lead = {
+        id: `l_${uid()}`, gymId: actor.gymId, name: v.name, phone: v.phone, note: v.note,
+        status: "new", createdAt: iso(new Date()),
+      };
+      return { ...s, leads: [lead, ...s.leads] };
+    });
+  }, []);
+
+  const setLeadStatus = useCallback<Ctx["setLeadStatus"]>((id, status) => {
+    setState((s) => ({ ...s, leads: s.leads.map((l) => (l.id === id ? { ...l, status } : l)) }));
+  }, []);
+
+  const checkInMember = useCallback<Ctx["checkInMember"]>((memberId) => {
+    setState((s) => {
+      const member = s.users.find((u) => u.id === memberId);
+      if (!member?.gymId) return s;
+      const entry: CheckIn = { id: `c_${uid()}`, memberId, gymId: member.gymId, at: iso(new Date()) };
+      return {
+        ...s,
+        checkins: [entry, ...s.checkins],
+        users: s.users.map((u) =>
+          u.id === memberId && !u.attendanceToday
+            ? { ...u, attendanceToday: true, streak: (u.streak ?? 0) + 1 }
+            : u,
+        ),
+      };
+    });
+  }, []);
+
+
+
   const value = useMemo<Ctx>(
     () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn }),
     [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn],
