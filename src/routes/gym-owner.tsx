@@ -36,7 +36,7 @@ const statusStyles: Record<string, string> = {
 };
 
 function OwnerDashboard() {
-  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing, approveMemberPayment, approveRenewal } =
+  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing, approveMemberPayment, approveRenewal, sendAnnouncement } =
     useStore();
   const [modal, setModal] = useState<null | "member" | "trainer">(null);
 
