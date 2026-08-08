@@ -17,7 +17,7 @@ export function PasswordResetModal() {
     e.preventDefault();
     if (password.length < 8) return setError("Password must be at least 8 characters");
     if (password !== confirm) return setError("Passwords do not match");
-    if (password === "Member@123") return setError("You cannot reuse the default password");
+    if (password === DEFAULT_PASSWORD) return setError("You cannot reuse the default password");
     setError("");
     resetPassword(password);
   };
