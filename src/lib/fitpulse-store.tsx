@@ -122,6 +122,48 @@ export const planLabel = (months: number) =>
 export type PlanExercise = { name: string; sets: string; notes: string };
 export type PlanMeal = { time: string; meal: string; macros: string };
 
+export type FoodPreference = "veg" | "non_veg" | "eggitarian" | "vegan";
+export type BudgetTier = "low" | "medium" | "high";
+export type DietGoal = "weight_loss" | "muscle_gain" | "maintenance";
+
+/** Detailed member inputs used to tailor the generated diet & workout plan. */
+export type DietPrefs = {
+  foodPreference: FoodPreference;
+  favouriteFoods: string;
+  budget: BudgetTier;
+  restrictions: string;
+  goal: DietGoal;
+  mealsPerDay: number;
+};
+
+export const DEFAULT_DIET_PREFS: DietPrefs = {
+  foodPreference: "veg",
+  favouriteFoods: "",
+  budget: "medium",
+  restrictions: "",
+  goal: "muscle_gain",
+  mealsPerDay: 4,
+};
+
+export const foodPreferenceLabel: Record<FoodPreference, string> = {
+  veg: "Veg",
+  non_veg: "Non-Veg",
+  eggitarian: "Eggitarian",
+  vegan: "Vegan",
+};
+
+export const budgetLabel: Record<BudgetTier, string> = {
+  low: "Low budget — affordable local foods",
+  medium: "Medium budget — standard daily diet",
+  high: "High budget — exotic foods & supplements",
+};
+
+export const dietGoalLabel: Record<DietGoal, string> = {
+  weight_loss: "Weight Loss",
+  muscle_gain: "Muscle Gain",
+  maintenance: "Maintenance",
+};
+
 export type PlanRequest = {
   id: string;
   memberId: string;
@@ -131,6 +173,18 @@ export type PlanRequest = {
   status: "pending" | "approved" | "rejected";
   workout: PlanExercise[];
   diet: PlanMeal[];
+  /** detailed diet preferences captured with the request */
+  prefs?: DietPrefs;
+};
+
+/** In-app notification shown in the header bell centre. */
+export type AppNotification = {
+  id: string;
+  userId: string;
+  title: string;
+  body: string;
+  at: string;
+  read: boolean;
 };
 
 export type ChecklistItem = { id: string; label: string; detail: string; done: boolean };
@@ -144,6 +198,7 @@ type State = {
   dietChecklist: ChecklistItem[];
   leads: Lead[];
   checkins: CheckIn[];
+  notifications: AppNotification[];
   /** read-only guest preview mode */
   guest: boolean;
 };
