@@ -3,7 +3,7 @@ import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore } from "@/lib/fitpulse-store";
+import { useStore, DEFAULT_PASSWORD } from "@/lib/fitpulse-store";
 
 export function PasswordResetModal() {
   const { currentUser, resetPassword } = useStore();
