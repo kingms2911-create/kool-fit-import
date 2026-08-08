@@ -47,6 +47,7 @@ export const Route = createFileRoute("/member-portal")({
 function MemberPortal() {
   const { state, currentUser, currentGym, toggleChecklist, requestPlan, requestRenewal } = useStore();
   const [goal, setGoal] = useState("");
+  const [prefs, setPrefs] = useState<DietPrefs>(DEFAULT_DIET_PREFS);
   const [sent, setSent] = useState(false);
 
   const guest = state.guest;
