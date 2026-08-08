@@ -86,17 +86,67 @@ function MemberPortal() {
               placeholder="Your goal, e.g. lean bulk"
               className="h-9 min-w-0 flex-1 rounded-md border border-input bg-white/5 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
             />
-            <Button
-              disabled={guest}
-              onClick={() => {
-                requestPlan(goal.trim() || "General fitness — trainer's pick");
-                setGoal("");
-                setSent(true);
-              }}
-            >
-              <Sparkles className="size-4" /> Request New Plan
-            </Button>
           </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Field label="Food preference">
+              <Select
+                value={prefs.foodPreference}
+                onChange={(v) => setPrefs({ ...prefs, foodPreference: v as DietPrefs["foodPreference"] })}
+                options={Object.entries(foodPreferenceLabel)}
+              />
+            </Field>
+            <Field label="Primary goal">
+              <Select
+                value={prefs.goal}
+                onChange={(v) => setPrefs({ ...prefs, goal: v as DietPrefs["goal"] })}
+                options={Object.entries(dietGoalLabel)}
+              />
+            </Field>
+            <Field label="Budget tier">
+              <Select
+                value={prefs.budget}
+                onChange={(v) => setPrefs({ ...prefs, budget: v as DietPrefs["budget"] })}
+                options={Object.entries(budgetLabel)}
+              />
+            </Field>
+            <Field label="Meals per day">
+              <Select
+                value={String(prefs.mealsPerDay)}
+                onChange={(v) => setPrefs({ ...prefs, mealsPerDay: Number(v) })}
+                options={[2, 3, 4, 5, 6].map((n) => [String(n), `${n} meals`] as [string, string])}
+              />
+            </Field>
+            <Field label="Favourite / must-include foods">
+              <input
+                value={prefs.favouriteFoods}
+                onChange={(e) => setPrefs({ ...prefs, favouriteFoods: e.target.value })}
+                placeholder="Paneer, eggs, oats, soya…"
+                className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </Field>
+            <Field label="Restrictions / allergies">
+              <input
+                value={prefs.restrictions}
+                onChange={(e) => setPrefs({ ...prefs, restrictions: e.target.value })}
+                placeholder="Lactose, nuts, gluten…"
+                className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </Field>
+          </div>
+
+          <Button
+            className="mt-4"
+            disabled={guest}
+            onClick={() => {
+              requestPlan(goal.trim() || "General fitness — trainer's pick", prefs);
+              setGoal("");
+              setSent(true);
+            }}
+          >
+            <Sparkles className="size-4" /> Request New Plan
+          </Button>
+
           {sent ? <p className="mt-3 text-sm text-primary">Sent to your trainer for approval.</p> : null}
           {myRequests.length ? (
             <div className="mt-4 space-y-2">
