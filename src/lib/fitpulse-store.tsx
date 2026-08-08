@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export type Role = "super_admin" | "gym_owner" | "trainer" | "member";
 
-export const DEFAULT_PASSWORD = "Member@123";
+/** Default password for accounts created by an owner / trainer. */
+export const DEFAULT_PASSWORD = "member123";
 
 export type Pricing = { m1: number; m2: number; m3: number };
 
