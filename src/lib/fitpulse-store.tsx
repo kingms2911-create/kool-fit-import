@@ -485,12 +485,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         plan: planLabel(plan), status: "active", amount, months: plan,
         startDate: iso(start), expiryDate: iso(expiry), renewsOn: iso(expiry),
       };
-      return {
-        ...s,
-        users: s.users.map((u) =>
-          u.id === memberId ? { ...u, status: "active" as const, paymentStatus: "paid" as const, subscription } : u,
-        ),
-      };
+      return pushNote(
+        {
+          ...s,
+          users: s.users.map((u) =>
+            u.id === memberId ? { ...u, status: "active" as const, paymentStatus: "paid" as const, subscription } : u,
+          ),
+        },
+        [memberId],
+        "Renewal Approved",
+        `${planLabel(plan)} is active until ${expiry.toLocaleDateString("en-IN")}.`,
+      );
     });
     return res;
   }, []);
