@@ -286,6 +286,18 @@ function seed(): State {
   };
 }
 
+/** Append in-app notifications for one or more users. */
+function pushNote(s: State, userIds: string[], title: string, body: string): State {
+  const at = iso(new Date());
+  return {
+    ...s,
+    notifications: [
+      ...userIds.map((userId) => ({ id: `n_${uid()}`, userId, title, body, at, read: false })),
+      ...(s.notifications ?? []),
+    ],
+  };
+}
+
 type Ctx = {
   state: State;
   currentUser: User | null;
