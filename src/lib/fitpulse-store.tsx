@@ -717,12 +717,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const assignPlan = useCallback<Ctx["assignPlan"]>((memberId, plan) => {
-    setState((s) => ({
-      ...s,
-      users: s.users.map((u) =>
-        u.id === memberId ? { ...u, assignedPlan: { ...plan, assignedAt: iso(new Date()) } } : u,
+    setState((s) =>
+      pushNote(
+        {
+          ...s,
+          users: s.users.map((u) =>
+            u.id === memberId ? { ...u, assignedPlan: { ...plan, assignedAt: iso(new Date()) } } : u,
+          ),
+        },
+        [memberId],
+        "New Plan Assigned",
+        `${plan.goal} — open My AI Plan to see it.`,
       ),
-    }));
+    );
   }, []);
 
   const addLead = useCallback<Ctx["addLead"]>((v) => {
