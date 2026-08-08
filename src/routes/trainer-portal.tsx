@@ -1,9 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { CheckCircle2, Circle, ClipboardList, X, Utensils, Dumbbell } from "lucide-react";
+import { CheckCircle2, Circle, ClipboardList, X, Utensils, Dumbbell, Pencil } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
+import { PlanEditorModal } from "@/components/fitpulse/PlanEditorModal";
 import { Button } from "@/components/ui/button";
-import { useStore, type PlanRequest } from "@/lib/fitpulse-store";
+import {
+  useStore,
+  budgetLabel,
+  dietGoalLabel,
+  foodPreferenceLabel,
+  type PlanRequest,
+} from "@/lib/fitpulse-store";
 
 export const Route = createFileRoute("/trainer-portal")({
   head: () => ({
