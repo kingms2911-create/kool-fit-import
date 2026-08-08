@@ -753,23 +753,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const member = s.users.find((u) => u.id === memberId);
       if (!member?.gymId) return s;
       const entry: CheckIn = { id: `c_${uid()}`, memberId, gymId: member.gymId, at: iso(new Date()) };
-      return {
-        ...s,
-        checkins: [entry, ...s.checkins],
-        users: s.users.map((u) =>
-          u.id === memberId && !u.attendanceToday
-            ? { ...u, attendanceToday: true, streak: (u.streak ?? 0) + 1 }
-            : u,
-        ),
-      };
+      return pushNote(
+        {
+          ...s,
+          checkins: [entry, ...s.checkins],
+          users: s.users.map((u) =>
+            u.id === memberId && !u.attendanceToday
+              ? { ...u, attendanceToday: true, streak: (u.streak ?? 0) + 1 }
+              : u,
+          ),
+        },
+        [memberId],
+        "Check-in Confirmed",
+        `Checked in at ${new Date().toLocaleTimeString("en-IN")}. Keep the streak going.`,
+      );
     });
   }, []);
 
 
 
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember],
   );
 
 
