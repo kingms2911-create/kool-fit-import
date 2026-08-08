@@ -315,3 +315,36 @@ function Checklist({
     </GlassCard>
   );
 }
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Select({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string][];
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      {options.map(([v, l]) => (
+        <option key={v} value={v} className="bg-card">
+          {l}
+        </option>
+      ))}
+    </select>
+  );
+}
