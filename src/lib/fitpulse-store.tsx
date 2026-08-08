@@ -279,6 +279,9 @@ function seed(): State {
     checkins: [
       { id: "c1", memberId: "u_member", gymId, at: iso(today) },
     ],
+    notifications: [
+      { id: "n1", userId: "u_member", title: "Welcome to Kool Fit AI", body: "Your membership is active. Check today's workout in the Today tab.", at: iso(today), read: false },
+    ],
     guest: false,
   };
 }
