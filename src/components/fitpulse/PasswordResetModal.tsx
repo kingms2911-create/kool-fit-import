@@ -3,7 +3,7 @@ import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore } from "@/lib/fitpulse-store";
+import { useStore, DEFAULT_PASSWORD } from "@/lib/fitpulse-store";
 
 export function PasswordResetModal() {
   const { currentUser, resetPassword } = useStore();
@@ -17,7 +17,7 @@ export function PasswordResetModal() {
     e.preventDefault();
     if (password.length < 8) return setError("Password must be at least 8 characters");
     if (password !== confirm) return setError("Passwords do not match");
-    if (password === "Member@123") return setError("You cannot reuse the default password");
+    if (password === DEFAULT_PASSWORD) return setError("You cannot reuse the default password");
     setError("");
     resetPassword(password);
   };

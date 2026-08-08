@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export type Role = "super_admin" | "gym_owner" | "trainer" | "member";
 
-export const DEFAULT_PASSWORD = "Member@123";
+/** Default password for accounts created by an owner / trainer. */
+export const DEFAULT_PASSWORD = "member123";
 
 export type Pricing = { m1: number; m2: number; m3: number };
 
@@ -121,6 +122,48 @@ export const planLabel = (months: number) =>
 export type PlanExercise = { name: string; sets: string; notes: string };
 export type PlanMeal = { time: string; meal: string; macros: string };
 
+export type FoodPreference = "veg" | "non_veg" | "eggitarian" | "vegan";
+export type BudgetTier = "low" | "medium" | "high";
+export type DietGoal = "weight_loss" | "muscle_gain" | "maintenance";
+
+/** Detailed member inputs used to tailor the generated diet & workout plan. */
+export type DietPrefs = {
+  foodPreference: FoodPreference;
+  favouriteFoods: string;
+  budget: BudgetTier;
+  restrictions: string;
+  goal: DietGoal;
+  mealsPerDay: number;
+};
+
+export const DEFAULT_DIET_PREFS: DietPrefs = {
+  foodPreference: "veg",
+  favouriteFoods: "",
+  budget: "medium",
+  restrictions: "",
+  goal: "muscle_gain",
+  mealsPerDay: 4,
+};
+
+export const foodPreferenceLabel: Record<FoodPreference, string> = {
+  veg: "Veg",
+  non_veg: "Non-Veg",
+  eggitarian: "Eggitarian",
+  vegan: "Vegan",
+};
+
+export const budgetLabel: Record<BudgetTier, string> = {
+  low: "Low budget — affordable local foods",
+  medium: "Medium budget — standard daily diet",
+  high: "High budget — exotic foods & supplements",
+};
+
+export const dietGoalLabel: Record<DietGoal, string> = {
+  weight_loss: "Weight Loss",
+  muscle_gain: "Muscle Gain",
+  maintenance: "Maintenance",
+};
+
 export type PlanRequest = {
   id: string;
   memberId: string;
@@ -130,6 +173,18 @@ export type PlanRequest = {
   status: "pending" | "approved" | "rejected";
   workout: PlanExercise[];
   diet: PlanMeal[];
+  /** detailed diet preferences captured with the request */
+  prefs?: DietPrefs;
+};
+
+/** In-app notification shown in the header bell centre. */
+export type AppNotification = {
+  id: string;
+  userId: string;
+  title: string;
+  body: string;
+  at: string;
+  read: boolean;
 };
 
 export type ChecklistItem = { id: string; label: string; detail: string; done: boolean };
@@ -143,6 +198,7 @@ type State = {
   dietChecklist: ChecklistItem[];
   leads: Lead[];
   checkins: CheckIn[];
+  notifications: AppNotification[];
   /** read-only guest preview mode */
   guest: boolean;
 };
@@ -223,7 +279,22 @@ function seed(): State {
     checkins: [
       { id: "c1", memberId: "u_member", gymId, at: iso(today) },
     ],
+    notifications: [
+      { id: "n1", userId: "u_member", title: "Welcome to Kool Fit AI", body: "Your membership is active. Check today's workout in the Today tab.", at: iso(today), read: false },
+    ],
     guest: false,
+  };
+}
+
+/** Append in-app notifications for one or more users. */
+function pushNote(s: State, userIds: string[], title: string, body: string): State {
+  const at = iso(new Date());
+  return {
+    ...s,
+    notifications: [
+      ...userIds.map((userId) => ({ id: `n_${uid()}`, userId, title, body, at, read: false })),
+      ...(s.notifications ?? []),
+    ],
   };
 }
 
@@ -250,7 +321,11 @@ type Ctx = {
   resetPassword: (password: string) => void;
   toggleAttendance: (memberId: string) => void;
   decideRequest: (id: string, status: "approved" | "rejected") => void;
-  requestPlan: (goal: string) => void;
+  requestPlan: (goal: string, prefs?: DietPrefs) => void;
+  /** trainer / owner manual edits to a pending plan request */
+  updateRequestPlan: (id: string, plan: { workout: PlanExercise[]; diet: PlanMeal[] }) => void;
+  markNotificationsRead: () => void;
+  sendAnnouncement: (title: string, body: string) => void;
   toggleChecklist: (kind: "workout" | "diet", id: string) => void;
   updatePricing: (pricing: Pricing) => void;
   purchaseMembership: (months: 1 | 2 | 3) => { ok: boolean; error?: string };
@@ -277,6 +352,7 @@ function migrate(s: State): State {
     ...s,
     leads: s.leads ?? [],
     checkins: s.checkins ?? [],
+    notifications: s.notifications ?? [],
     guest: false,
     gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
     users: s.users.map((u) => {
@@ -333,8 +409,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       const user = s.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
       if (!user) return s;
-      // Mandatory reset only for owner-created members still on the default password.
-      const mustReset = user.role === "member" && user.ownerCreated && user.password === DEFAULT_PASSWORD;
+      // Mandatory reset for anyone still on the default password or flagged by an owner.
+      const mustReset = user.password === DEFAULT_PASSWORD || user.mustResetPassword === true;
       result = { ok: true, user: { ...user, mustResetPassword: mustReset } };
       return {
         ...s,
@@ -409,12 +485,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         plan: planLabel(plan), status: "active", amount, months: plan,
         startDate: iso(start), expiryDate: iso(expiry), renewsOn: iso(expiry),
       };
-      return {
-        ...s,
-        users: s.users.map((u) =>
-          u.id === memberId ? { ...u, status: "active" as const, paymentStatus: "paid" as const, subscription } : u,
-        ),
-      };
+      return pushNote(
+        {
+          ...s,
+          users: s.users.map((u) =>
+            u.id === memberId ? { ...u, status: "active" as const, paymentStatus: "paid" as const, subscription } : u,
+          ),
+        },
+        [memberId],
+        "Renewal Approved",
+        `${planLabel(plan)} is active until ${expiry.toLocaleDateString("en-IN")}.`,
+      );
     });
     return res;
   }, []);
@@ -488,20 +569,69 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const decideRequest = useCallback((id: string, status: "approved" | "rejected") => {
-    setState((s) => ({ ...s, requests: s.requests.map((r) => (r.id === id ? { ...r, status } : r)) }));
+    setState((s) => {
+      const req = s.requests.find((r) => r.id === id);
+      let next: State = { ...s, requests: s.requests.map((r) => (r.id === id ? { ...r, status } : r)) };
+      if (!req) return next;
+      if (status === "approved") {
+        next = {
+          ...next,
+          users: next.users.map((u) =>
+            u.id === req.memberId
+              ? { ...u, assignedPlan: { goal: req.goal, assignedAt: iso(new Date()), workout: req.workout, diet: req.diet } }
+              : u,
+          ),
+        };
+      }
+      return pushNote(
+        next,
+        [req.memberId],
+        status === "approved" ? "Plan Approved" : "Plan Rejected",
+        status === "approved"
+          ? `Your plan “${req.goal}” is ready in My AI Plan.`
+          : `Your request “${req.goal}” was rejected. Talk to your trainer.`,
+      );
+    });
   }, []);
 
-  const requestPlan = useCallback((goal: string) => {
+  const requestPlan = useCallback((goal: string, prefs?: DietPrefs) => {
     setState((s) => {
       const me = s.users.find((u) => u.id === s.currentUserId);
       if (!me?.gymId) return s;
       const req: PlanRequest = {
         id: `r_${uid()}`, memberId: me.id, gymId: me.gymId, goal, requestedAt: iso(new Date()), status: "pending",
-        workout: seedWorkout, diet: seedDiet,
+        workout: seedWorkout, diet: seedDiet, ...(prefs ? { prefs } : {}),
       };
-      return { ...s, requests: [req, ...s.requests] };
+      const staff = s.users
+        .filter((u) => (u.role === "trainer" || u.role === "gym_owner") && u.gymId === me.gymId)
+        .map((u) => u.id);
+      return pushNote({ ...s, requests: [req, ...s.requests] }, staff, "New Plan Request", `${me.name}: ${goal}`);
     });
   }, []);
+
+  const updateRequestPlan = useCallback<Ctx["updateRequestPlan"]>((id, plan) => {
+    setState((s) => ({
+      ...s,
+      requests: s.requests.map((r) => (r.id === id ? { ...r, workout: plan.workout, diet: plan.diet } : r)),
+    }));
+  }, []);
+
+  const markNotificationsRead = useCallback(() => {
+    setState((s) => ({
+      ...s,
+      notifications: s.notifications.map((n) => (n.userId === s.currentUserId ? { ...n, read: true } : n)),
+    }));
+  }, []);
+
+  const sendAnnouncement = useCallback<Ctx["sendAnnouncement"]>((title, body) => {
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      const memberIds = s.users.filter((u) => u.role === "member" && u.gymId === actor.gymId).map((u) => u.id);
+      return pushNote(s, memberIds, title || "New Announcement", body);
+    });
+  }, []);
+
 
   const toggleChecklist = useCallback((kind: "workout" | "diet", id: string) => {
     setState((s) => {
@@ -587,12 +717,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const assignPlan = useCallback<Ctx["assignPlan"]>((memberId, plan) => {
-    setState((s) => ({
-      ...s,
-      users: s.users.map((u) =>
-        u.id === memberId ? { ...u, assignedPlan: { ...plan, assignedAt: iso(new Date()) } } : u,
+    setState((s) =>
+      pushNote(
+        {
+          ...s,
+          users: s.users.map((u) =>
+            u.id === memberId ? { ...u, assignedPlan: { ...plan, assignedAt: iso(new Date()) } } : u,
+          ),
+        },
+        [memberId],
+        "New Plan Assigned",
+        `${plan.goal} — open My AI Plan to see it.`,
       ),
-    }));
+    );
   }, []);
 
   const addLead = useCallback<Ctx["addLead"]>((v) => {
@@ -616,23 +753,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const member = s.users.find((u) => u.id === memberId);
       if (!member?.gymId) return s;
       const entry: CheckIn = { id: `c_${uid()}`, memberId, gymId: member.gymId, at: iso(new Date()) };
-      return {
-        ...s,
-        checkins: [entry, ...s.checkins],
-        users: s.users.map((u) =>
-          u.id === memberId && !u.attendanceToday
-            ? { ...u, attendanceToday: true, streak: (u.streak ?? 0) + 1 }
-            : u,
-        ),
-      };
+      return pushNote(
+        {
+          ...s,
+          checkins: [entry, ...s.checkins],
+          users: s.users.map((u) =>
+            u.id === memberId && !u.attendanceToday
+              ? { ...u, attendanceToday: true, streak: (u.streak ?? 0) + 1 }
+              : u,
+          ),
+        },
+        [memberId],
+        "Check-in Confirmed",
+        `Checked in at ${new Date().toLocaleTimeString("en-IN")}. Keep the streak going.`,
+      );
     });
   }, []);
 
 
 
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember],
   );
 
 

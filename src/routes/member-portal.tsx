@@ -14,7 +14,15 @@ import {
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
-import { useStore, type ChecklistItem } from "@/lib/fitpulse-store";
+import {
+  useStore,
+  budgetLabel,
+  dietGoalLabel,
+  foodPreferenceLabel,
+  DEFAULT_DIET_PREFS,
+  type DietPrefs,
+  type ChecklistItem,
+} from "@/lib/fitpulse-store";
 import { telHref, waHref } from "@/lib/contact";
 
 export const Route = createFileRoute("/member-portal")({
@@ -39,6 +47,7 @@ export const Route = createFileRoute("/member-portal")({
 function MemberPortal() {
   const { state, currentUser, currentGym, toggleChecklist, requestPlan, requestRenewal } = useStore();
   const [goal, setGoal] = useState("");
+  const [prefs, setPrefs] = useState<DietPrefs>(DEFAULT_DIET_PREFS);
   const [sent, setSent] = useState(false);
 
   const guest = state.guest;
@@ -86,17 +95,67 @@ function MemberPortal() {
               placeholder="Your goal, e.g. lean bulk"
               className="h-9 min-w-0 flex-1 rounded-md border border-input bg-white/5 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
             />
-            <Button
-              disabled={guest}
-              onClick={() => {
-                requestPlan(goal.trim() || "General fitness — trainer's pick");
-                setGoal("");
-                setSent(true);
-              }}
-            >
-              <Sparkles className="size-4" /> Request New Plan
-            </Button>
           </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Field label="Food preference">
+              <Select
+                value={prefs.foodPreference}
+                onChange={(v) => setPrefs({ ...prefs, foodPreference: v as DietPrefs["foodPreference"] })}
+                options={Object.entries(foodPreferenceLabel)}
+              />
+            </Field>
+            <Field label="Primary goal">
+              <Select
+                value={prefs.goal}
+                onChange={(v) => setPrefs({ ...prefs, goal: v as DietPrefs["goal"] })}
+                options={Object.entries(dietGoalLabel)}
+              />
+            </Field>
+            <Field label="Budget tier">
+              <Select
+                value={prefs.budget}
+                onChange={(v) => setPrefs({ ...prefs, budget: v as DietPrefs["budget"] })}
+                options={Object.entries(budgetLabel)}
+              />
+            </Field>
+            <Field label="Meals per day">
+              <Select
+                value={String(prefs.mealsPerDay)}
+                onChange={(v) => setPrefs({ ...prefs, mealsPerDay: Number(v) })}
+                options={[2, 3, 4, 5, 6].map((n) => [String(n), `${n} meals`] as [string, string])}
+              />
+            </Field>
+            <Field label="Favourite / must-include foods">
+              <input
+                value={prefs.favouriteFoods}
+                onChange={(e) => setPrefs({ ...prefs, favouriteFoods: e.target.value })}
+                placeholder="Paneer, eggs, oats, soya…"
+                className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </Field>
+            <Field label="Restrictions / allergies">
+              <input
+                value={prefs.restrictions}
+                onChange={(e) => setPrefs({ ...prefs, restrictions: e.target.value })}
+                placeholder="Lactose, nuts, gluten…"
+                className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </Field>
+          </div>
+
+          <Button
+            className="mt-4"
+            disabled={guest}
+            onClick={() => {
+              requestPlan(goal.trim() || "General fitness — trainer's pick", prefs);
+              setGoal("");
+              setSent(true);
+            }}
+          >
+            <Sparkles className="size-4" /> Request New Plan
+          </Button>
+
           {sent ? <p className="mt-3 text-sm text-primary">Sent to your trainer for approval.</p> : null}
           {myRequests.length ? (
             <div className="mt-4 space-y-2">
@@ -254,5 +313,38 @@ function Checklist({
         ))}
       </div>
     </GlassCard>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Select({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string][];
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      {options.map(([v, l]) => (
+        <option key={v} value={v} className="bg-card">
+          {l}
+        </option>
+      ))}
+    </select>
   );
 }
