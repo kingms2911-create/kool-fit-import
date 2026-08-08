@@ -409,8 +409,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       const user = s.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password);
       if (!user) return s;
-      // Mandatory reset only for owner-created members still on the default password.
-      const mustReset = user.role === "member" && user.ownerCreated && user.password === DEFAULT_PASSWORD;
+      // Mandatory reset for anyone still on the default password or flagged by an owner.
+      const mustReset = user.password === DEFAULT_PASSWORD || user.mustResetPassword === true;
       result = { ok: true, user: { ...user, mustResetPassword: mustReset } };
       return {
         ...s,
