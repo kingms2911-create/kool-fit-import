@@ -141,6 +141,7 @@ export function AppShell({
               {currentGym ? ` · ${currentGym.name}` : ""}
             </p>
           </div>
+          <NotificationBell />
           <Button
             variant="outline"
             size="sm"
