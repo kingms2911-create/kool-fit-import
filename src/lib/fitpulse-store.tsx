@@ -564,20 +564,69 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const decideRequest = useCallback((id: string, status: "approved" | "rejected") => {
-    setState((s) => ({ ...s, requests: s.requests.map((r) => (r.id === id ? { ...r, status } : r)) }));
+    setState((s) => {
+      const req = s.requests.find((r) => r.id === id);
+      let next: State = { ...s, requests: s.requests.map((r) => (r.id === id ? { ...r, status } : r)) };
+      if (!req) return next;
+      if (status === "approved") {
+        next = {
+          ...next,
+          users: next.users.map((u) =>
+            u.id === req.memberId
+              ? { ...u, assignedPlan: { goal: req.goal, assignedAt: iso(new Date()), workout: req.workout, diet: req.diet } }
+              : u,
+          ),
+        };
+      }
+      return pushNote(
+        next,
+        [req.memberId],
+        status === "approved" ? "Plan Approved" : "Plan Rejected",
+        status === "approved"
+          ? `Your plan “${req.goal}” is ready in My AI Plan.`
+          : `Your request “${req.goal}” was rejected. Talk to your trainer.`,
+      );
+    });
   }, []);
 
-  const requestPlan = useCallback((goal: string) => {
+  const requestPlan = useCallback((goal: string, prefs?: DietPrefs) => {
     setState((s) => {
       const me = s.users.find((u) => u.id === s.currentUserId);
       if (!me?.gymId) return s;
       const req: PlanRequest = {
         id: `r_${uid()}`, memberId: me.id, gymId: me.gymId, goal, requestedAt: iso(new Date()), status: "pending",
-        workout: seedWorkout, diet: seedDiet,
+        workout: seedWorkout, diet: seedDiet, ...(prefs ? { prefs } : {}),
       };
-      return { ...s, requests: [req, ...s.requests] };
+      const staff = s.users
+        .filter((u) => (u.role === "trainer" || u.role === "gym_owner") && u.gymId === me.gymId)
+        .map((u) => u.id);
+      return pushNote({ ...s, requests: [req, ...s.requests] }, staff, "New Plan Request", `${me.name}: ${goal}`);
     });
   }, []);
+
+  const updateRequestPlan = useCallback<Ctx["updateRequestPlan"]>((id, plan) => {
+    setState((s) => ({
+      ...s,
+      requests: s.requests.map((r) => (r.id === id ? { ...r, workout: plan.workout, diet: plan.diet } : r)),
+    }));
+  }, []);
+
+  const markNotificationsRead = useCallback(() => {
+    setState((s) => ({
+      ...s,
+      notifications: s.notifications.map((n) => (n.userId === s.currentUserId ? { ...n, read: true } : n)),
+    }));
+  }, []);
+
+  const sendAnnouncement = useCallback<Ctx["sendAnnouncement"]>((title, body) => {
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      const memberIds = s.users.filter((u) => u.role === "member" && u.gymId === actor.gymId).map((u) => u.id);
+      return pushNote(s, memberIds, title || "New Announcement", body);
+    });
+  }, []);
+
 
   const toggleChecklist = useCallback((kind: "workout" | "diet", id: string) => {
     setState((s) => {
