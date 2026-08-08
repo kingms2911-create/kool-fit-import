@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check } from "lucide-react";
+import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check, Megaphone } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { OwnerTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
@@ -358,5 +358,73 @@ function FormModal({
         </div>
       </form>
     </div>
+  );
+}
+
+/** Unique gym code owners share with members for self sign-up. */
+function GymCodeCard({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <GlassCard className="mt-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary">
+          <Tag className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold">Your gym code</h2>
+          <p className="text-xs text-muted-foreground">
+            Members enter this code when they sign up to join your gym.
+          </p>
+        </div>
+        <span className="rounded-xl border border-primary/50 bg-primary/10 px-4 py-2 text-lg font-semibold tracking-widest text-primary">
+          {code}
+        </span>
+        <Button
+          variant="outline"
+          className="border-border/70 bg-white/5"
+          onClick={() => {
+            void navigator.clipboard?.writeText(code);
+            setCopied(true);
+          }}
+        >
+          {copied ? "Copied" : "Copy code"}
+        </Button>
+      </div>
+    </GlassCard>
+  );
+}
+
+/** Broadcast announcements to every member of the gym as in-app notifications. */
+function AnnouncementCard({ onSend }: { onSend: (title: string, body: string) => void }) {
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [sent, setSent] = useState(false);
+
+  return (
+    <GlassCard className="mt-6">
+      <div className="flex items-center gap-2">
+        <Megaphone className="size-4 text-primary" />
+        <h2 className="text-lg font-semibold">Send announcement</h2>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Goes to every member as an in-app notification and push alert.
+      </p>
+      <form
+        className="mt-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!body.trim()) return;
+          onSend(title.trim() || "New Announcement", body.trim());
+          setTitle("");
+          setBody("");
+          setSent(true);
+        }}
+      >
+        <Input value={title} onChange={(e) => { setSent(false); setTitle(e.target.value); }} placeholder="Title (e.g. Holiday timings)" />
+        <Input value={body} onChange={(e) => { setSent(false); setBody(e.target.value); }} placeholder="Message to all members" />
+        <Button type="submit">Broadcast</Button>
+      </form>
+      {sent ? <p className="mt-3 text-sm text-primary">Announcement sent to all members.</p> : null}
+    </GlassCard>
   );
 }
