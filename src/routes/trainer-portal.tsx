@@ -32,8 +32,11 @@ export const Route = createFileRoute("/trainer-portal")({
 });
 
 function TrainerPortal() {
-  const { state, currentUser, toggleAttendance, decideRequest } = useStore();
+  const { state, currentUser, toggleAttendance, decideRequest, updateRequestPlan } = useStore();
   const [open, setOpen] = useState<PlanRequest | null>(null);
+  const [editing, setEditing] = useState(false);
+  // keep the open request in sync with edits saved to the store
+  const req = open ? (state.requests.find((r) => r.id === open.id) ?? open) : null;
 
   const members = state.users.filter((u) => u.role === "member" && u.trainerId === currentUser?.id);
   const pending = state.requests.filter(
