@@ -340,6 +340,7 @@ function migrate(s: State): State {
     ...s,
     leads: s.leads ?? [],
     checkins: s.checkins ?? [],
+    notifications: s.notifications ?? [],
     guest: false,
     gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
     users: s.users.map((u) => {
