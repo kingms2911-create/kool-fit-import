@@ -309,7 +309,11 @@ type Ctx = {
   resetPassword: (password: string) => void;
   toggleAttendance: (memberId: string) => void;
   decideRequest: (id: string, status: "approved" | "rejected") => void;
-  requestPlan: (goal: string) => void;
+  requestPlan: (goal: string, prefs?: DietPrefs) => void;
+  /** trainer / owner manual edits to a pending plan request */
+  updateRequestPlan: (id: string, plan: { workout: PlanExercise[]; diet: PlanMeal[] }) => void;
+  markNotificationsRead: () => void;
+  sendAnnouncement: (title: string, body: string) => void;
   toggleChecklist: (kind: "workout" | "diet", id: string) => void;
   updatePricing: (pricing: Pricing) => void;
   purchaseMembership: (months: 1 | 2 | 3) => { ok: boolean; error?: string };
