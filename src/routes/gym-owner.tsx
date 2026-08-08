@@ -73,6 +73,12 @@ function OwnerDashboard() {
         </Button>
       </div>
 
+      <GymCodeCard code={currentGym?.code ?? "—"} />
+
+      <AnnouncementCard onSend={sendAnnouncement} />
+
+
+
       <PricingSettings
         pricing={currentGym?.pricing ?? DEFAULT_PRICING}
         onSave={updatePricing}
