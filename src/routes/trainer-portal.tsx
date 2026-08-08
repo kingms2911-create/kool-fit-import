@@ -96,27 +96,39 @@ function TrainerPortal() {
         </GlassCard>
       </div>
 
-      {open ? (
+      {req ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4">
-          <div className="glass-strong max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-6">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border/60 bg-card p-6 pb-24">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold">AI plan for {nameOf(open.memberId)}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{open.goal}</p>
+                <h2 className="text-xl font-semibold">AI plan for {nameOf(req.memberId)}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{req.goal}</p>
               </div>
               <Button variant="ghost" size="icon" onClick={() => setOpen(null)}>
                 <X className="size-4" />
               </Button>
             </div>
 
+            {req.prefs ? (
+              <div className="mt-4 rounded-xl border border-border/60 bg-white/[0.03] p-3 text-xs text-muted-foreground">
+                <p className="font-medium text-foreground">Member preferences</p>
+                <p className="mt-1">
+                  {foodPreferenceLabel[req.prefs.foodPreference]} · {dietGoalLabel[req.prefs.goal]} ·{" "}
+                  {req.prefs.mealsPerDay} meals/day · {budgetLabel[req.prefs.budget]}
+                </p>
+                <p className="mt-1">Must include: {req.prefs.favouriteFoods || "—"}</p>
+                <p>Allergies / restrictions: {req.prefs.restrictions || "none"}</p>
+              </div>
+            ) : null}
+
             <section className="mt-5">
               <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                 <Dumbbell className="size-4 text-primary" /> Workout
               </h3>
               <div className="mt-3 space-y-2">
-                {open.workout.map((ex) => (
+                {req.workout.map((ex, i) => (
                   <div
-                    key={ex.name}
+                    key={`${ex.name}-${i}`}
                     className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-white/[0.03] p-3"
                   >
                     <p className="min-w-0 flex-1 truncate text-sm font-medium">{ex.name}</p>
@@ -132,9 +144,9 @@ function TrainerPortal() {
                 <Utensils className="size-4 text-primary" /> Diet
               </h3>
               <div className="mt-3 space-y-2">
-                {open.diet.map((m) => (
+                {req.diet.map((m, i) => (
                   <div
-                    key={m.time}
+                    key={`${m.time}-${i}`}
                     className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-white/[0.03] p-3"
                   >
                     <span className="text-sm font-semibold text-primary">{m.time}</span>
@@ -149,7 +161,7 @@ function TrainerPortal() {
               <Button
                 className="flex-1"
                 onClick={() => {
-                  decideRequest(open.id, "approved");
+                  decideRequest(req.id, "approved");
                   setOpen(null);
                 }}
               >
@@ -157,9 +169,16 @@ function TrainerPortal() {
               </Button>
               <Button
                 variant="outline"
+                className="flex-1 border-border/70 bg-white/5"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil className="size-4" /> Edit Plan
+              </Button>
+              <Button
+                variant="outline"
                 className="flex-1 border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20"
                 onClick={() => {
-                  decideRequest(open.id, "rejected");
+                  decideRequest(req.id, "rejected");
                   setOpen(null);
                 }}
               >
@@ -169,6 +188,20 @@ function TrainerPortal() {
           </div>
         </div>
       ) : null}
+
+      {req && editing ? (
+        <PlanEditorModal
+          title={`${nameOf(req.memberId)} · ${req.goal}`}
+          workout={req.workout}
+          diet={req.diet}
+          onClose={() => setEditing(false)}
+          onSave={(plan) => {
+            updateRequestPlan(req.id, plan);
+            setEditing(false);
+          }}
+        />
+      ) : null}
     </AppShell>
   );
 }
+
