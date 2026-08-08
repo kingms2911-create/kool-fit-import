@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useStore, roleHome, isMembershipExpired, isPendingApproval, type Role } from "@/lib/fitpulse-store";
 
 import { PasswordResetModal } from "./PasswordResetModal";
+import { NotificationBell } from "./NotificationBell";
 
 
 const roleLabel: Record<Role, string> = {
