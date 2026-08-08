@@ -14,7 +14,15 @@ import {
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
-import { useStore, type ChecklistItem } from "@/lib/fitpulse-store";
+import {
+  useStore,
+  budgetLabel,
+  dietGoalLabel,
+  foodPreferenceLabel,
+  DEFAULT_DIET_PREFS,
+  type DietPrefs,
+  type ChecklistItem,
+} from "@/lib/fitpulse-store";
 import { telHref, waHref } from "@/lib/contact";
 
 export const Route = createFileRoute("/member-portal")({
