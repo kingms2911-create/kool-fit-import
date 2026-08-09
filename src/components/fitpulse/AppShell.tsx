@@ -119,7 +119,7 @@ export function AppShell({
 
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen overflow-x-hidden pb-24">
       <PasswordResetModal />
       {state.guest ? (
         <div className="sticky top-0 z-50 bg-primary px-4 py-2 text-center text-xs font-medium text-primary-foreground">
