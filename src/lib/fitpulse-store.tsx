@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { buildPlan } from "./diet-engine";
+
 export type Role = "super_admin" | "gym_owner" | "trainer" | "member";
 
 /** Default password for accounts created by an owner / trainer. */
