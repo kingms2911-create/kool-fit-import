@@ -598,9 +598,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       const me = s.users.find((u) => u.id === s.currentUserId);
       if (!me?.gymId) return s;
+      const generated = prefs ? buildPlan(prefs) : { workout: seedWorkout, diet: seedDiet };
       const req: PlanRequest = {
         id: `r_${uid()}`, memberId: me.id, gymId: me.gymId, goal, requestedAt: iso(new Date()), status: "pending",
-        workout: seedWorkout, diet: seedDiet, ...(prefs ? { prefs } : {}),
+        workout: generated.workout, diet: generated.diet, ...(prefs ? { prefs } : {}),
       };
       const staff = s.users
         .filter((u) => (u.role === "trainer" || u.role === "gym_owner") && u.gymId === me.gymId)
