@@ -681,7 +681,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const staff = s.users
         .filter((u) => (u.role === "trainer" || u.role === "gym_owner") && u.gymId === me.gymId)
         .map((u) => u.id);
-      return pushNote({ ...s, requests: [req, ...s.requests] }, staff, "New Plan Request", `${me.name}: ${goal}`);
+      const users = prefs
+        ? s.users.map((u) => (u.id === me.id ? { ...u, calorieTarget: prefs.calorieTarget } : u))
+        : s.users;
+      return pushNote({ ...s, users, requests: [req, ...s.requests] }, staff, "New Plan Request", `${me.name}: ${goal}`);
+
     });
   }, []);
 
