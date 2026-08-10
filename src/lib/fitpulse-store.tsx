@@ -22,9 +22,25 @@ export type Gym = {
   pricing?: Pricing;
   /** contact + location details shown to members */
   ownerPhone?: string;
+  trainerPhone?: string;
+  ownerWhatsapp?: string;
+  trainerWhatsapp?: string;
   timings?: string;
   address?: string;
+  /** platform subscription toggle controlled by the super admin */
+  active?: boolean;
 };
+
+/** Contact numbers the owner configures; members' quick actions bind to these. */
+export type GymContacts = {
+  ownerPhone: string;
+  trainerPhone: string;
+  ownerWhatsapp: string;
+  trainerWhatsapp: string;
+  timings: string;
+  address: string;
+};
+
 
 export type Subscription = {
   plan: string;
