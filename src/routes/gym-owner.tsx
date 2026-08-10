@@ -459,7 +459,10 @@ function ContactSettings({
   const [form, setForm] = useState<GymContacts>(contacts);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => setForm(contacts), [contacts]);
+  // Sync only when the stored values actually change (the prop is a fresh object each render).
+  const key = JSON.stringify(contacts);
+  useEffect(() => setForm(JSON.parse(key) as GymContacts), [key]);
+
 
   const field = (key: keyof GymContacts, label: string, placeholder: string) => (
     <div className="space-y-2">
