@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check, Megaphone } from "lucide-react";
+import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check, Megaphone, Phone } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { OwnerTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore, DEFAULT_PASSWORD, DEFAULT_PRICING, planLabel, type Pricing } from "@/lib/fitpulse-store";
+import { useStore, DEFAULT_PASSWORD, DEFAULT_PRICING, planLabel, type Pricing, type GymContacts } from "@/lib/fitpulse-store";
+
 
 
 
@@ -36,8 +37,9 @@ const statusStyles: Record<string, string> = {
 };
 
 function OwnerDashboard() {
-  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing, approveMemberPayment, approveRenewal, sendAnnouncement } =
+  const { state, currentUser, currentGym, createMember, createTrainer, updatePricing, approveMemberPayment, approveRenewal, sendAnnouncement, updateGymContacts } =
     useStore();
+
   const [modal, setModal] = useState<null | "member" | "trainer">(null);
 
   const gymMembers = useMemo(
@@ -48,8 +50,14 @@ function OwnerDashboard() {
   const renewalMembers = gymMembers.filter((m) => m.renewalPending);
   const members = gymMembers.filter((m) => m.status !== "pending_approval");
   const trainers = state.users.filter((u) => u.role === "trainer" && u.gymId === currentUser?.gymId);
-  const mrr = members.reduce((sum, m) => sum + (m.subscription?.amount ?? 0), 0);
-  const totalRevenue = mrr * 9 + (currentGym?.mrr ?? 0);
+  // Revenue = the actual paid plan amounts of active, paid members. No multipliers.
+  const paidMembers = members.filter((m) => m.paymentStatus !== "unpaid" && m.subscription);
+  const totalRevenue = paidMembers.reduce((sum, m) => sum + (m.subscription?.amount ?? 0), 0);
+  const mrr = paidMembers.reduce(
+    (sum, m) => sum + Math.round((m.subscription?.amount ?? 0) / (m.subscription?.months ?? 1)),
+    0,
+  );
+
 
   return (
     <AppShell
@@ -59,8 +67,8 @@ function OwnerDashboard() {
       nav={<OwnerTabs />}
     >
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat icon={<TrendingUp className="size-4" />} label="MRR" value={`₹${mrr.toLocaleString("en-IN")}`} hint="Recurring monthly" />
-        <Stat icon={<IndianRupee className="size-4" />} label="Total revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} hint="Lifetime collected" />
+        <Stat icon={<TrendingUp className="size-4" />} label="MRR" value={`₹${mrr.toLocaleString("en-IN")}`} hint="Per-month value of active plans" />
+        <Stat icon={<IndianRupee className="size-4" />} label="Total revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} hint={`${paidMembers.length} paid membership${paidMembers.length === 1 ? "" : "s"}`} />
         <Stat icon={<Users className="size-4" />} label="Active members" value={String(members.length)} hint={`${trainers.length} trainers on staff`} />
       </div>
 
@@ -77,12 +85,23 @@ function OwnerDashboard() {
 
       <AnnouncementCard onSend={sendAnnouncement} />
 
-
+      <ContactSettings
+        contacts={{
+          ownerPhone: currentGym?.ownerPhone ?? "",
+          trainerPhone: currentGym?.trainerPhone ?? "",
+          ownerWhatsapp: currentGym?.ownerWhatsapp ?? "",
+          trainerWhatsapp: currentGym?.trainerWhatsapp ?? "",
+          timings: currentGym?.timings ?? "",
+          address: currentGym?.address ?? "",
+        }}
+        onSave={updateGymContacts}
+      />
 
       <PricingSettings
         pricing={currentGym?.pricing ?? DEFAULT_PRICING}
         onSave={updatePricing}
       />
+
 
       <GlassCard className="mt-6">
         <div className="flex items-center gap-2">
@@ -428,3 +447,73 @@ function AnnouncementCard({ onSend }: { onSend: (title: string, body: string) =>
     </GlassCard>
   );
 }
+
+/** Owner-configured contact numbers + gym info bound to member quick actions. */
+function ContactSettings({
+  contacts,
+  onSave,
+}: {
+  contacts: GymContacts;
+  onSave: (v: GymContacts) => void;
+}) {
+  const [form, setForm] = useState<GymContacts>(contacts);
+  const [saved, setSaved] = useState(false);
+
+  // Sync only when the stored values actually change (the prop is a fresh object each render).
+  const contactsKey = JSON.stringify(contacts);
+  useEffect(() => setForm(JSON.parse(contactsKey) as GymContacts), [contactsKey]);
+
+
+
+  const field = (key: keyof GymContacts, label: string, placeholder: string) => (
+    <div className="space-y-2">
+      <Label htmlFor={key}>{label}</Label>
+      <Input
+        id={key}
+        value={form[key]}
+        placeholder={placeholder}
+        onChange={(e) => {
+          setForm((f) => ({ ...f, [key]: e.target.value }));
+          setSaved(false);
+        }}
+      />
+    </div>
+  );
+
+  return (
+    <GlassCard className="mt-6">
+      <div className="flex items-center gap-2">
+        <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary">
+          <Phone className="size-4" />
+        </span>
+        <div>
+          <h2 className="text-lg font-semibold">Contact &amp; social settings</h2>
+          <p className="text-xs text-muted-foreground">
+            These numbers power members&apos; Call / WhatsApp quick actions and gym info.
+          </p>
+        </div>
+      </div>
+
+      <form
+        className="mt-4 grid gap-4 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave(form);
+          setSaved(true);
+        }}
+      >
+        {field("ownerPhone", "Owner phone", "+91 98200 44111")}
+        {field("trainerPhone", "Trainer phone", "+91 98200 44222")}
+        {field("ownerWhatsapp", "Owner WhatsApp", "+91 98200 44111")}
+        {field("trainerWhatsapp", "Trainer WhatsApp", "+91 98200 44222")}
+        {field("timings", "Gym timings", "Mon–Sat 5:30 AM – 10:30 PM")}
+        {field("address", "Gym address", "12 Marine Lines, Mumbai 400020")}
+        <div className="sm:col-span-2 flex items-center gap-3">
+          <Button type="submit">Save contacts</Button>
+          {saved ? <span className="text-sm text-primary">Saved — members see these instantly.</span> : null}
+        </div>
+      </form>
+    </GlassCard>
+  );
+}
+

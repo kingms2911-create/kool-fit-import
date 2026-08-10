@@ -27,6 +27,10 @@ function MemberGymPage() {
   const owner = state.users.find((u) => u.role === "gym_owner" && u.gymId === currentUser?.gymId);
   const trainer = state.users.find((u) => u.id === currentUser?.trainerId);
   const ownerPhone = currentGym?.ownerPhone ?? owner?.phone;
+  const ownerWa = currentGym?.ownerWhatsapp ?? ownerPhone;
+  const trainerPhone = currentGym?.trainerPhone ?? trainer?.phone;
+  const trainerWa = currentGym?.trainerWhatsapp ?? trainerPhone;
+
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     currentGym?.address ?? currentGym?.name ?? "gym near me",
   )}`;
@@ -63,14 +67,15 @@ function MemberGymPage() {
             <ContactButton
               icon={<MessageCircle className="size-4" />}
               label="WhatsApp Owner"
-              href={waHref(ownerPhone)}
+              href={waHref(ownerWa)}
             />
-            <ContactButton icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainer?.phone)} />
+            <ContactButton icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainerPhone)} />
             <ContactButton
               icon={<MessageCircle className="size-4" />}
               label="WhatsApp Trainer"
-              href={waHref(trainer?.phone)}
+              href={waHref(trainerWa)}
             />
+
           </div>
         </GlassCard>
       </div>

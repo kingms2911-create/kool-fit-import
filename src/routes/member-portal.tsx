@@ -10,6 +10,8 @@ import {
   Phone,
   MessageCircle,
   MapPin,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
@@ -22,7 +24,9 @@ import {
   DEFAULT_DIET_PREFS,
   type DietPrefs,
   type ChecklistItem,
+  type FoodLogEntry,
 } from "@/lib/fitpulse-store";
+
 import { telHref, waHref } from "@/lib/contact";
 
 export const Route = createFileRoute("/member-portal")({
@@ -45,9 +49,13 @@ export const Route = createFileRoute("/member-portal")({
 });
 
 function MemberPortal() {
-  const { state, currentUser, currentGym, toggleChecklist, requestPlan, requestRenewal } = useStore();
+  const { state, currentUser, currentGym, toggleChecklist, requestPlan, requestRenewal, setCalorieTarget, logFood, removeFoodLog } =
+    useStore();
   const [goal, setGoal] = useState("");
-  const [prefs, setPrefs] = useState<DietPrefs>(DEFAULT_DIET_PREFS);
+  const [prefs, setPrefs] = useState<DietPrefs>({
+    ...DEFAULT_DIET_PREFS,
+    calorieTarget: currentUser?.calorieTarget ?? DEFAULT_DIET_PREFS.calorieTarget,
+  });
   const [sent, setSent] = useState(false);
 
   const guest = state.guest;
@@ -55,9 +63,13 @@ function MemberPortal() {
   const trainer = state.users.find((u) => u.id === currentUser?.trainerId);
   const owner = state.users.find((u) => u.role === "gym_owner" && u.gymId === currentUser?.gymId);
   const ownerPhone = currentGym?.ownerPhone ?? owner?.phone;
+  const ownerWa = currentGym?.ownerWhatsapp ?? ownerPhone;
+  const trainerPhone = currentGym?.trainerPhone ?? trainer?.phone;
+  const trainerWa = currentGym?.trainerWhatsapp ?? trainerPhone;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     currentGym?.address ?? currentGym?.name ?? "gym near me",
   )}`;
+
 
   return (
     <AppShell
@@ -126,6 +138,18 @@ function MemberPortal() {
                 options={[2, 3, 4, 5, 6].map((n) => [String(n), `${n} meals`] as [string, string])}
               />
             </Field>
+            <Field label="Daily calorie target (kcal)">
+              <input
+                type="number"
+                min={1200}
+                max={4000}
+                step={50}
+                value={prefs.calorieTarget}
+                onChange={(e) => setPrefs({ ...prefs, calorieTarget: Number(e.target.value) })}
+                className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </Field>
+
             <Field label="Favourite / must-include foods">
               <input
                 value={prefs.favouriteFoods}
@@ -206,6 +230,20 @@ function MemberPortal() {
         ) : null}
       </GlassCard>
 
+      <CalorieTracker
+        target={currentUser?.calorieTarget ?? prefs.calorieTarget}
+        log={currentUser?.foodLog ?? []}
+        disabled={guest}
+        onTarget={(v) => {
+          setCalorieTarget(v);
+          setPrefs((p) => ({ ...p, calorieTarget: v }));
+        }}
+        onLog={logFood}
+        onRemove={removeFoodLog}
+      />
+
+
+
       <GlassCard className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
@@ -222,14 +260,15 @@ function MemberPortal() {
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Quick icon={<Phone className="size-4" />} label="Call Owner" href={telHref(ownerPhone)} />
-          <Quick icon={<MessageCircle className="size-4" />} label="WhatsApp Owner" href={waHref(ownerPhone)} />
-          <Quick icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainer?.phone)} />
+          <Quick icon={<MessageCircle className="size-4" />} label="WhatsApp Owner" href={waHref(ownerWa)} />
+          <Quick icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainerPhone)} />
           <Quick
             icon={<MessageCircle className="size-4" />}
             label="WhatsApp Trainer"
-            href={waHref(trainer?.phone)}
+            href={waHref(trainerWa)}
           />
         </div>
+
       </GlassCard>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -348,3 +387,153 @@ function Select({
     </select>
   );
 }
+
+/** Consumed vs target calories with macro split and a quick meal logger. */
+function CalorieTracker({
+  target,
+  log,
+  disabled,
+  onTarget,
+  onLog,
+  onRemove,
+}: {
+  target: number;
+  log: FoodLogEntry[];
+  disabled: boolean;
+  onTarget: (kcal: number) => void;
+  onLog: (v: { label: string; kcal: number; protein: number; carbs: number; fat: number }) => void;
+  onRemove: (id: string) => void;
+}) {
+  const today = new Date().toDateString();
+  const todays = log.filter((f) => new Date(f.at).toDateString() === today);
+  const consumed = todays.reduce((s, f) => s + f.kcal, 0);
+  const protein = todays.reduce((s, f) => s + f.protein, 0);
+  const carbs = todays.reduce((s, f) => s + f.carbs, 0);
+  const fat = todays.reduce((s, f) => s + f.fat, 0);
+  const pct = Math.min(100, Math.round((consumed / Math.max(target, 1)) * 100));
+
+  const [form, setForm] = useState({ label: "", kcal: "", protein: "", carbs: "", fat: "" });
+
+  const num = (v: string) => Math.max(0, Number(v) || 0);
+
+  return (
+    <GlassCard className="mt-4">
+      <div className="flex flex-wrap items-center gap-5">
+        <div
+          className="grid size-28 shrink-0 place-items-center rounded-full"
+          style={{
+            background: `conic-gradient(hsl(var(--primary)) ${pct * 3.6}deg, hsl(var(--muted)) 0deg)`,
+          }}
+          role="img"
+          aria-label={`${consumed} of ${target} kcal consumed`}
+        >
+          <div className="grid size-[88px] place-items-center rounded-full bg-card text-center">
+            <div>
+              <p className="text-xl font-semibold leading-none">{consumed}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">of {target} kcal</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold">Calorie &amp; macro tracker</h2>
+          <p className="text-xs text-muted-foreground">
+            {Math.max(target - consumed, 0)} kcal remaining today · {todays.length} meals logged
+          </p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[
+              ["Protein", protein],
+              ["Carbs", carbs],
+              ["Fat", fat],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="rounded-xl border border-border/60 bg-white/[0.03] p-2 text-center">
+                <p className="text-sm font-semibold">{value}g</p>
+                <p className="text-[11px] text-muted-foreground">{label}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <label htmlFor="kcal-target" className="text-xs text-muted-foreground">
+              Daily target
+            </label>
+            <input
+              id="kcal-target"
+              type="number"
+              min={1200}
+              max={4000}
+              step={50}
+              value={target}
+              disabled={disabled}
+              onChange={(e) => onTarget(Number(e.target.value))}
+              className="h-9 w-28 rounded-md border border-input bg-white/5 px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+          </div>
+        </div>
+      </div>
+
+      <form
+        className="mt-4 grid gap-2 sm:grid-cols-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!form.label.trim()) return;
+          onLog({
+            label: form.label.trim(),
+            kcal: num(form.kcal),
+            protein: num(form.protein),
+            carbs: num(form.carbs),
+            fat: num(form.fat),
+          });
+          setForm({ label: "", kcal: "", protein: "", carbs: "", fat: "" });
+        }}
+      >
+        <input
+          value={form.label}
+          onChange={(e) => setForm({ ...form, label: e.target.value })}
+          placeholder="2 Roti + Dal"
+          aria-label="Meal"
+          className="h-9 rounded-md border border-input bg-white/5 px-3 text-sm outline-none sm:col-span-2"
+        />
+        {(["kcal", "protein", "carbs", "fat"] as const).map((k) => (
+          <input
+            key={k}
+            type="number"
+            min={0}
+            value={form[k]}
+            onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+            placeholder={k === "kcal" ? "kcal" : `${k[0]!.toUpperCase()}g`}
+            aria-label={k}
+            className="h-9 rounded-md border border-input bg-white/5 px-3 text-sm outline-none"
+          />
+        ))}
+        <Button type="submit" className="sm:col-span-6" disabled={disabled}>
+          <Plus className="size-4" /> Log meal
+        </Button>
+      </form>
+
+      {todays.length ? (
+        <div className="mt-3 space-y-2">
+          {todays.map((f) => (
+            <div
+              key={f.id}
+              className="flex items-center gap-2 rounded-lg border border-border/60 bg-white/[0.03] px-3 py-2 text-xs"
+            >
+              <span className="min-w-0 flex-1 truncate">{f.label}</span>
+              <span className="text-muted-foreground">
+                {f.kcal} kcal · {f.protein}P/{f.carbs}C/{f.fat}F
+              </span>
+              <button
+                type="button"
+                aria-label={`Remove ${f.label}`}
+                className="text-muted-foreground hover:text-destructive"
+                onClick={() => onRemove(f.id)}
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </GlassCard>
+  );
+}
+

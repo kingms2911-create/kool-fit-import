@@ -184,9 +184,24 @@ function pick(pool: Item[], restrictions: string, favourites: string, index: num
   return list[index % list.length]!;
 }
 
-/** Build an Indian home-food diet plan from the member's preferences. */
+/** Parse "420 kcal · 16P/62C/10F" into numbers. */
+function parseMacros(macros: string): { kcal: number; p: number; c: number; f: number } {
+  const kcal = Number(/(\d+)\s*kcal/.exec(macros)?.[1] ?? 0);
+  const m = /(\d+)P\/(\d+)C\/(\d+)F/.exec(macros);
+  return { kcal, p: Number(m?.[1] ?? 0), c: Number(m?.[2] ?? 0), f: Number(m?.[3] ?? 0) };
+}
+
+const portionNote = (scale: number) =>
+  scale >= 1.15 ? ` (larger portion ×${scale.toFixed(1)})` : scale <= 0.85 ? ` (smaller portion ×${scale.toFixed(1)})` : "";
+
+/**
+ * Build an Indian home-food diet plan from the member's preferences,
+ * scaled so the day's total lands on the member's calorie target while
+ * keeping a balanced protein / carb / fat split.
+ */
 export function buildDiet(prefs: DietPrefs): PlanMeal[] {
   const { budget, foodPreference: fp, restrictions, favouriteFoods, mealsPerDay, goal } = prefs;
+  const target = Math.min(Math.max(prefs.calorieTarget || 2000, 1200), 4000);
   const meals = Math.min(Math.max(mealsPerDay, 2), 6);
   const slots: ("breakfast" | "main" | "snack")[] = ["breakfast", "main"];
   while (slots.length < meals) {
@@ -195,12 +210,39 @@ export function buildDiet(prefs: DietPrefs): PlanMeal[] {
   }
   const note = goalFactor(goal).note;
 
-  return slots.slice(0, meals).map((slot, i) => {
+  const chosen = slots.slice(0, meals).map((slot, i) => {
     const pool = slot === "breakfast" ? BREAKFAST[budget][fp] : slot === "main" ? MAIN[budget][fp] : SNACK[budget];
-    const item = pick(pool, restrictions, favouriteFoods, i);
-    return { time: TIMES[i] ?? "21:00", meal: item.meal, macros: `${item.macros} · ${note}` };
+    return { item: pick(pool, restrictions, favouriteFoods, i), i };
+  });
+
+  const base = chosen.reduce((sum, c) => sum + parseMacros(c.item.macros).kcal, 0) || 1;
+  const scale = Math.min(Math.max(target / base, 0.6), 1.8);
+
+  return chosen.map(({ item, i }) => {
+    const m = parseMacros(item.macros);
+    const kcal = Math.round(m.kcal * scale);
+    const p = Math.round(m.p * scale);
+    const c = Math.round(m.c * scale);
+    const f = Math.round(m.f * scale);
+    return {
+      time: TIMES[i] ?? "21:00",
+      meal: `${item.meal}${portionNote(scale)}`,
+      macros: `${kcal} kcal · ${p}P/${c}C/${f}F · ${note}`,
+    };
   });
 }
+
+/** Day totals for a generated diet, used by the calorie tracker. */
+export function dietTotals(diet: PlanMeal[]): { kcal: number; protein: number; carbs: number; fat: number } {
+  return diet.reduce(
+    (acc, m) => {
+      const v = parseMacros(m.macros);
+      return { kcal: acc.kcal + v.kcal, protein: acc.protein + v.p, carbs: acc.carbs + v.c, fat: acc.fat + v.f };
+    },
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+}
+
 
 const WORKOUTS: Record<DietGoal, PlanExercise[]> = {
   weight_loss: [

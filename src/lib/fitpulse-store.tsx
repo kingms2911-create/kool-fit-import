@@ -7,6 +7,11 @@ export type Role = "super_admin" | "gym_owner" | "trainer" | "member";
 /** Default password for accounts created by an owner / trainer. */
 export const DEFAULT_PASSWORD = "member123";
 
+/** Hardcoded platform super-admin credentials. */
+export const SUPER_ADMIN_EMAIL = "admin@fitlygym.com";
+export const SUPER_ADMIN_PASSWORD = "SuperAdmin@123";
+
+
 export type Pricing = { m1: number; m2: number; m3: number };
 
 export const DEFAULT_PRICING: Pricing = { m1: 1500, m2: 2800, m3: 3900 };
@@ -22,9 +27,25 @@ export type Gym = {
   pricing?: Pricing;
   /** contact + location details shown to members */
   ownerPhone?: string;
+  trainerPhone?: string;
+  ownerWhatsapp?: string;
+  trainerWhatsapp?: string;
   timings?: string;
   address?: string;
+  /** platform subscription toggle controlled by the super admin */
+  active?: boolean;
 };
+
+/** Contact numbers the owner configures; members' quick actions bind to these. */
+export type GymContacts = {
+  ownerPhone: string;
+  trainerPhone: string;
+  ownerWhatsapp: string;
+  trainerWhatsapp: string;
+  timings: string;
+  address: string;
+};
+
 
 export type Subscription = {
   plan: string;
@@ -66,7 +87,22 @@ export type User = {
   renewalPending?: boolean;
   /** plan assigned by the owner / trainer */
   assignedPlan?: AssignedPlan;
+  /** daily calorie goal used by the diet generator + dashboard tracker */
+  calorieTarget?: number;
+  /** today's logged consumption */
+  foodLog?: FoodLogEntry[];
 };
+
+export type FoodLogEntry = {
+  id: string;
+  label: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  at: string;
+};
+
 
 export type AssignedPlan = {
   goal: string;
@@ -136,7 +172,11 @@ export type DietPrefs = {
   restrictions: string;
   goal: DietGoal;
   mealsPerDay: number;
+  /** daily calorie target the generated plan must hit */
+  calorieTarget: number;
 };
+
+export const DEFAULT_CALORIE_TARGET = 2000;
 
 export const DEFAULT_DIET_PREFS: DietPrefs = {
   foodPreference: "veg",
@@ -145,7 +185,9 @@ export const DEFAULT_DIET_PREFS: DietPrefs = {
   restrictions: "",
   goal: "muscle_gain",
   mealsPerDay: 4,
+  calorieTarget: DEFAULT_CALORIE_TARGET,
 };
+
 
 export const foodPreferenceLabel: Record<FoodPreference, string> = {
   veg: "Veg",
@@ -228,7 +270,7 @@ const seedDiet: PlanMeal[] = [
 function seed(): State {
   const gymId = "gym_pulse";
   const users: User[] = [
-    { id: "u_super", name: "Ava Reyes", email: "super@fitpulse.ai", password: "Super@123", role: "super_admin", ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
+    { id: "u_super", name: "Platform Admin", email: SUPER_ADMIN_EMAIL, password: SUPER_ADMIN_PASSWORD, role: "super_admin", ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
     { id: "u_owner", name: "Marcus Hale", email: "owner@fitpulse.ai", password: "Owner@123", role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
     { id: "u_trainer", name: "Dana Kim", email: "trainer@fitpulse.ai", password: "Trainer@123", role: "trainer", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
     {
@@ -259,7 +301,7 @@ function seed(): State {
 
   return {
     users,
-    gyms: [{ id: gymId, name: "Pulse Strength Club", slug: "pulse-strength", code: "PULSE24", ownerId: "u_owner", plan: "Growth", mrr: 4820, pricing: { ...DEFAULT_PRICING }, ownerPhone: "+91 98200 44111", timings: "Mon–Sat 5:30 AM – 10:30 PM · Sun 7 AM – 1 PM", address: "12 Marine Lines, Mumbai 400020" }],
+    gyms: [{ id: gymId, name: "Pulse Strength Club", slug: "pulse-strength", code: "PULSE24", ownerId: "u_owner", plan: "Growth", mrr: 4820, active: true, pricing: { ...DEFAULT_PRICING }, ownerPhone: "+91 98200 44111", trainerPhone: "+91 98200 44222", ownerWhatsapp: "+91 98200 44111", trainerWhatsapp: "+91 98200 44222", timings: "Mon–Sat 5:30 AM – 10:30 PM · Sun 7 AM – 1 PM", address: "12 Marine Lines, Mumbai 400020" }],
 
     requests: [
       { id: "r1", memberId: "u_member", gymId, goal: "Lean bulk — 8 week hypertrophy block", requestedAt: iso(today), status: "pending", workout: seedWorkout, diet: seedDiet },
@@ -340,7 +382,17 @@ type Ctx = {
   addLead: (v: { name: string; phone: string; note: string }) => void;
   setLeadStatus: (id: string, status: LeadStatus) => void;
   checkInMember: (memberId: string) => void;
+  /** owner-configured contact numbers bound to member quick actions */
+  updateGymContacts: (v: GymContacts) => void;
+  /** super admin: toggle a gym's platform subscription */
+  setGymActive: (gymId: string, active: boolean) => void;
+  /** super admin: broadcast to every account on the platform */
+  broadcastPlatform: (title: string, body: string) => void;
+  setCalorieTarget: (kcal: number) => void;
+  logFood: (v: { label: string; kcal: number; protein: number; carbs: number; fat: number }) => void;
+  removeFoodLog: (id: string) => void;
 };
+
 
 
 
@@ -350,14 +402,35 @@ const LEGACY_KEY = "fitpulse-state-v1";
 
 /** Fill in fields added after a user's data was first persisted. */
 function migrate(s: State): State {
+  // The platform super admin always exists with the current hardcoded credentials.
+  const withSuper: User[] = s.users.some((u) => u.role === "super_admin")
+    ? s.users.map((u) =>
+        u.role === "super_admin"
+          ? { ...u, email: SUPER_ADMIN_EMAIL, password: SUPER_ADMIN_PASSWORD, mustResetPassword: false }
+          : u,
+      )
+    : [
+        {
+          id: "u_super", name: "Platform Admin", email: SUPER_ADMIN_EMAIL, password: SUPER_ADMIN_PASSWORD,
+          role: "super_admin" as const, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()),
+        },
+        ...s.users,
+      ];
+
   return {
     ...s,
     leads: s.leads ?? [],
     checkins: s.checkins ?? [],
     notifications: s.notifications ?? [],
     guest: false,
-    gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
-    users: s.users.map((u) => {
+    gyms: s.gyms.map((g) => ({
+      ...g,
+      pricing: g.pricing ?? { ...DEFAULT_PRICING },
+      code: normalizeGymCode(g.code),
+      active: g.active ?? true,
+    })),
+    users: withSuper.map((u) => {
+
       if (u.role !== "member") return u;
       const base: User = {
         ...u,
@@ -608,7 +681,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const staff = s.users
         .filter((u) => (u.role === "trainer" || u.role === "gym_owner") && u.gymId === me.gymId)
         .map((u) => u.id);
-      return pushNote({ ...s, requests: [req, ...s.requests] }, staff, "New Plan Request", `${me.name}: ${goal}`);
+      const users = prefs
+        ? s.users.map((u) => (u.id === me.id ? { ...u, calorieTarget: prefs.calorieTarget } : u))
+        : s.users;
+      return pushNote({ ...s, users, requests: [req, ...s.requests] }, staff, "New Plan Request", `${me.name}: ${goal}`);
+
     });
   }, []);
 
@@ -773,12 +850,76 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const updateGymContacts = useCallback<Ctx["updateGymContacts"]>((v) => {
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      return {
+        ...s,
+        gyms: s.gyms.map((g) =>
+          g.id === actor.gymId
+            ? {
+                ...g,
+                ownerPhone: v.ownerPhone,
+                trainerPhone: v.trainerPhone,
+                ownerWhatsapp: v.ownerWhatsapp,
+                trainerWhatsapp: v.trainerWhatsapp,
+                timings: v.timings,
+                address: v.address,
+              }
+            : g,
+        ),
+      };
+    });
+  }, []);
 
+  const setGymActive = useCallback<Ctx["setGymActive"]>((gymId, active) => {
+    setState((s) => ({ ...s, gyms: s.gyms.map((g) => (g.id === gymId ? { ...g, active } : g)) }));
+  }, []);
+
+  const broadcastPlatform = useCallback<Ctx["broadcastPlatform"]>((title, body) => {
+    setState((s) =>
+      pushNote(
+        s,
+        s.users.filter((u) => u.role !== "super_admin").map((u) => u.id),
+        title || "Platform Announcement",
+        body,
+      ),
+    );
+  }, []);
+
+  const setCalorieTarget = useCallback<Ctx["setCalorieTarget"]>((kcal) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, calorieTarget: Math.max(800, Math.round(kcal)) } : u)),
+    }));
+  }, []);
+
+  const logFood = useCallback<Ctx["logFood"]>((v) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === s.currentUserId
+          ? { ...u, foodLog: [{ id: `f_${uid()}`, at: iso(new Date()), ...v }, ...(u.foodLog ?? [])] }
+          : u,
+      ),
+    }));
+  }, []);
+
+  const removeFoodLog = useCallback<Ctx["removeFoodLog"]>((id) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === s.currentUserId ? { ...u, foodLog: (u.foodLog ?? []).filter((f) => f.id !== id) } : u,
+      ),
+    }));
+  }, []);
 
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog],
   );
+
 
 
 

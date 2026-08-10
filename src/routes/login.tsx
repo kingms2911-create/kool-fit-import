@@ -4,7 +4,7 @@ import { Dumbbell, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore, roleHome } from "@/lib/fitpulse-store";
+import { useStore, roleHome, SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD } from "@/lib/fitpulse-store";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/login")({
 
 
 function LoginPage() {
-  const { signIn, demoSignIn, guestSignIn } = useStore();
+  const { signIn, guestSignIn } = useStore();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -121,14 +121,14 @@ function LoginPage() {
               type="button"
               className="text-xs text-muted-foreground hover:text-foreground"
               onClick={() => {
-                const res = demoSignIn("super_admin");
-                if (!res.ok) return setError(res.error ?? "Demo access unavailable");
-                setError("");
-                void navigate({ to: "/super-admin" });
+                setEmail(SUPER_ADMIN_EMAIL);
+                setPassword(SUPER_ADMIN_PASSWORD);
+                attempt(SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD);
               }}
             >
-              Super Admin demo access
+              Super Admin Portal
             </button>
+
           </div>
 
         </form>
