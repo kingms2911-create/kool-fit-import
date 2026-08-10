@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check, Megaphone } from "lucide-react";
+import { IndianRupee, TrendingUp, Users, UserPlus, ShieldCheck, X, Tag, Clock, Check, Megaphone, Phone } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { OwnerTabs } from "@/components/fitpulse/Tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore, DEFAULT_PASSWORD, DEFAULT_PRICING, planLabel, type Pricing } from "@/lib/fitpulse-store";
+import { useStore, DEFAULT_PASSWORD, DEFAULT_PRICING, planLabel, type Pricing, type GymContacts } from "@/lib/fitpulse-store";
+
 
 
 
