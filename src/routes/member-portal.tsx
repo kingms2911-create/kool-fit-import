@@ -45,9 +45,13 @@ export const Route = createFileRoute("/member-portal")({
 });
 
 function MemberPortal() {
-  const { state, currentUser, currentGym, toggleChecklist, requestPlan, requestRenewal } = useStore();
+  const { state, currentUser, currentGym, toggleChecklist, requestPlan, requestRenewal, setCalorieTarget, logFood, removeFoodLog } =
+    useStore();
   const [goal, setGoal] = useState("");
-  const [prefs, setPrefs] = useState<DietPrefs>(DEFAULT_DIET_PREFS);
+  const [prefs, setPrefs] = useState<DietPrefs>({
+    ...DEFAULT_DIET_PREFS,
+    calorieTarget: currentUser?.calorieTarget ?? DEFAULT_DIET_PREFS.calorieTarget,
+  });
   const [sent, setSent] = useState(false);
 
   const guest = state.guest;
@@ -55,9 +59,13 @@ function MemberPortal() {
   const trainer = state.users.find((u) => u.id === currentUser?.trainerId);
   const owner = state.users.find((u) => u.role === "gym_owner" && u.gymId === currentUser?.gymId);
   const ownerPhone = currentGym?.ownerPhone ?? owner?.phone;
+  const ownerWa = currentGym?.ownerWhatsapp ?? ownerPhone;
+  const trainerPhone = currentGym?.trainerPhone ?? trainer?.phone;
+  const trainerWa = currentGym?.trainerWhatsapp ?? trainerPhone;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     currentGym?.address ?? currentGym?.name ?? "gym near me",
   )}`;
+
 
   return (
     <AppShell
