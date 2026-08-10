@@ -30,7 +30,7 @@ export const Route = createFileRoute("/login")({
 
 
 function LoginPage() {
-  const { signIn, demoSignIn, guestSignIn } = useStore();
+  const { signIn, guestSignIn } = useStore();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
