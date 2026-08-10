@@ -446,3 +446,69 @@ function AnnouncementCard({ onSend }: { onSend: (title: string, body: string) =>
     </GlassCard>
   );
 }
+
+/** Owner-configured contact numbers + gym info bound to member quick actions. */
+function ContactSettings({
+  contacts,
+  onSave,
+}: {
+  contacts: GymContacts;
+  onSave: (v: GymContacts) => void;
+}) {
+  const [form, setForm] = useState<GymContacts>(contacts);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => setForm(contacts), [contacts]);
+
+  const field = (key: keyof GymContacts, label: string, placeholder: string) => (
+    <div className="space-y-2">
+      <Label htmlFor={key}>{label}</Label>
+      <Input
+        id={key}
+        value={form[key]}
+        placeholder={placeholder}
+        onChange={(e) => {
+          setForm((f) => ({ ...f, [key]: e.target.value }));
+          setSaved(false);
+        }}
+      />
+    </div>
+  );
+
+  return (
+    <GlassCard className="mt-6">
+      <div className="flex items-center gap-2">
+        <span className="grid size-9 place-items-center rounded-xl bg-primary/15 text-primary">
+          <Phone className="size-4" />
+        </span>
+        <div>
+          <h2 className="text-lg font-semibold">Contact &amp; social settings</h2>
+          <p className="text-xs text-muted-foreground">
+            These numbers power members&apos; Call / WhatsApp quick actions and gym info.
+          </p>
+        </div>
+      </div>
+
+      <form
+        className="mt-4 grid gap-4 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave(form);
+          setSaved(true);
+        }}
+      >
+        {field("ownerPhone", "Owner phone", "+91 98200 44111")}
+        {field("trainerPhone", "Trainer phone", "+91 98200 44222")}
+        {field("ownerWhatsapp", "Owner WhatsApp", "+91 98200 44111")}
+        {field("trainerWhatsapp", "Trainer WhatsApp", "+91 98200 44222")}
+        {field("timings", "Gym timings", "Mon–Sat 5:30 AM – 10:30 PM")}
+        {field("address", "Gym address", "12 Marine Lines, Mumbai 400020")}
+        <div className="sm:col-span-2 flex items-center gap-3">
+          <Button type="submit">Save contacts</Button>
+          {saved ? <span className="text-sm text-primary">Saved — members see these instantly.</span> : null}
+        </div>
+      </form>
+    </GlassCard>
+  );
+}
+
