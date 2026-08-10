@@ -48,8 +48,14 @@ function OwnerDashboard() {
   const renewalMembers = gymMembers.filter((m) => m.renewalPending);
   const members = gymMembers.filter((m) => m.status !== "pending_approval");
   const trainers = state.users.filter((u) => u.role === "trainer" && u.gymId === currentUser?.gymId);
-  const mrr = members.reduce((sum, m) => sum + (m.subscription?.amount ?? 0), 0);
-  const totalRevenue = mrr * 9 + (currentGym?.mrr ?? 0);
+  // Revenue = the actual paid plan amounts of active, paid members. No multipliers.
+  const paidMembers = members.filter((m) => m.paymentStatus !== "unpaid" && m.subscription);
+  const totalRevenue = paidMembers.reduce((sum, m) => sum + (m.subscription?.amount ?? 0), 0);
+  const mrr = paidMembers.reduce(
+    (sum, m) => sum + Math.round((m.subscription?.amount ?? 0) / (m.subscription?.months ?? 1)),
+    0,
+  );
+
 
   return (
     <AppShell
