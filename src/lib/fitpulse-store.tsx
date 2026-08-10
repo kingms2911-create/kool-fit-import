@@ -167,7 +167,11 @@ export type DietPrefs = {
   restrictions: string;
   goal: DietGoal;
   mealsPerDay: number;
+  /** daily calorie target the generated plan must hit */
+  calorieTarget: number;
 };
+
+export const DEFAULT_CALORIE_TARGET = 2000;
 
 export const DEFAULT_DIET_PREFS: DietPrefs = {
   foodPreference: "veg",
@@ -176,7 +180,9 @@ export const DEFAULT_DIET_PREFS: DietPrefs = {
   restrictions: "",
   goal: "muscle_gain",
   mealsPerDay: 4,
+  calorieTarget: DEFAULT_CALORIE_TARGET,
 };
+
 
 export const foodPreferenceLabel: Record<FoodPreference, string> = {
   veg: "Veg",
