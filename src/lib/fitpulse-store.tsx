@@ -382,7 +382,17 @@ type Ctx = {
   addLead: (v: { name: string; phone: string; note: string }) => void;
   setLeadStatus: (id: string, status: LeadStatus) => void;
   checkInMember: (memberId: string) => void;
+  /** owner-configured contact numbers bound to member quick actions */
+  updateGymContacts: (v: GymContacts) => void;
+  /** super admin: toggle a gym's platform subscription */
+  setGymActive: (gymId: string, active: boolean) => void;
+  /** super admin: broadcast to every account on the platform */
+  broadcastPlatform: (title: string, body: string) => void;
+  setCalorieTarget: (kcal: number) => void;
+  logFood: (v: { label: string; kcal: number; protein: number; carbs: number; fat: number }) => void;
+  removeFoodLog: (id: string) => void;
 };
+
 
 
 
