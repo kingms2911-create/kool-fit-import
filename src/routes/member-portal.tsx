@@ -242,14 +242,15 @@ function MemberPortal() {
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Quick icon={<Phone className="size-4" />} label="Call Owner" href={telHref(ownerPhone)} />
-          <Quick icon={<MessageCircle className="size-4" />} label="WhatsApp Owner" href={waHref(ownerPhone)} />
-          <Quick icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainer?.phone)} />
+          <Quick icon={<MessageCircle className="size-4" />} label="WhatsApp Owner" href={waHref(ownerWa)} />
+          <Quick icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainerPhone)} />
           <Quick
             icon={<MessageCircle className="size-4" />}
             label="WhatsApp Trainer"
-            href={waHref(trainer?.phone)}
+            href={waHref(trainerWa)}
           />
         </div>
+
       </GlassCard>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
