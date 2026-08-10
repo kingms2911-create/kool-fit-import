@@ -265,7 +265,7 @@ const seedDiet: PlanMeal[] = [
 function seed(): State {
   const gymId = "gym_pulse";
   const users: User[] = [
-    { id: "u_super", name: "Ava Reyes", email: "super@fitpulse.ai", password: "Super@123", role: "super_admin", ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
+    { id: "u_super", name: "Platform Admin", email: SUPER_ADMIN_EMAIL, password: SUPER_ADMIN_PASSWORD, role: "super_admin", ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
     { id: "u_owner", name: "Marcus Hale", email: "owner@fitpulse.ai", password: "Owner@123", role: "gym_owner", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
     { id: "u_trainer", name: "Dana Kim", email: "trainer@fitpulse.ai", password: "Trainer@123", role: "trainer", gymId, ownerCreated: false, mustResetPassword: false, joinedAt: iso(today) },
     {
