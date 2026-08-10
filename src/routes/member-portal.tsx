@@ -226,6 +226,20 @@ function MemberPortal() {
         ) : null}
       </GlassCard>
 
+      <CalorieTracker
+        target={currentUser?.calorieTarget ?? prefs.calorieTarget}
+        log={currentUser?.foodLog ?? []}
+        disabled={guest}
+        onTarget={(v) => {
+          setCalorieTarget(v);
+          setPrefs((p) => ({ ...p, calorieTarget: v }));
+        }}
+        onLog={logFood}
+        onRemove={removeFoodLog}
+      />
+
+
+
       <GlassCard className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
