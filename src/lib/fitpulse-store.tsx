@@ -7,6 +7,11 @@ export type Role = "super_admin" | "gym_owner" | "trainer" | "member";
 /** Default password for accounts created by an owner / trainer. */
 export const DEFAULT_PASSWORD = "member123";
 
+/** Hardcoded platform super-admin credentials. */
+export const SUPER_ADMIN_EMAIL = "admin@fitlygym.com";
+export const SUPER_ADMIN_PASSWORD = "SuperAdmin@123";
+
+
 export type Pricing = { m1: number; m2: number; m3: number };
 
 export const DEFAULT_PRICING: Pricing = { m1: 1500, m2: 2800, m3: 3900 };
