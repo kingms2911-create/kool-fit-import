@@ -121,14 +121,14 @@ function LoginPage() {
               type="button"
               className="text-xs text-muted-foreground hover:text-foreground"
               onClick={() => {
-                const res = demoSignIn("super_admin");
-                if (!res.ok) return setError(res.error ?? "Demo access unavailable");
-                setError("");
-                void navigate({ to: "/super-admin" });
+                setEmail(SUPER_ADMIN_EMAIL);
+                setPassword(SUPER_ADMIN_PASSWORD);
+                attempt(SUPER_ADMIN_EMAIL, SUPER_ADMIN_PASSWORD);
               }}
             >
-              Super Admin demo access
+              Super Admin Portal
             </button>
+
           </div>
 
         </form>
