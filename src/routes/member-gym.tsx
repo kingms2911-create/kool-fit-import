@@ -27,6 +27,10 @@ function MemberGymPage() {
   const owner = state.users.find((u) => u.role === "gym_owner" && u.gymId === currentUser?.gymId);
   const trainer = state.users.find((u) => u.id === currentUser?.trainerId);
   const ownerPhone = currentGym?.ownerPhone ?? owner?.phone;
+  const ownerWa = currentGym?.ownerWhatsapp ?? ownerPhone;
+  const trainerPhone = currentGym?.trainerPhone ?? trainer?.phone;
+  const trainerWa = currentGym?.trainerWhatsapp ?? trainerPhone;
+
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     currentGym?.address ?? currentGym?.name ?? "gym near me",
   )}`;
