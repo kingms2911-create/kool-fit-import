@@ -134,6 +134,18 @@ function MemberPortal() {
                 options={[2, 3, 4, 5, 6].map((n) => [String(n), `${n} meals`] as [string, string])}
               />
             </Field>
+            <Field label="Daily calorie target (kcal)">
+              <input
+                type="number"
+                min={1200}
+                max={4000}
+                step={50}
+                value={prefs.calorieTarget}
+                onChange={(e) => setPrefs({ ...prefs, calorieTarget: Number(e.target.value) })}
+                className="h-9 w-full rounded-md border border-input bg-white/5 px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </Field>
+
             <Field label="Favourite / must-include foods">
               <input
                 value={prefs.favouriteFoods}
