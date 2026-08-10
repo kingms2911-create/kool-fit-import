@@ -114,6 +114,22 @@ function OwnerPlans() {
             />
           </div>
           <div className="space-y-2">
+            <Label htmlFor="kcal">Daily calorie target (kcal)</Label>
+            <Input
+              id="kcal"
+              type="number"
+              min={1200}
+              max={4000}
+              step={50}
+              value={prefs.calorieTarget}
+              onChange={(e) => {
+                setPrefs({ ...prefs, calorieTarget: Number(e.target.value) });
+                setOverride(null);
+              }}
+            />
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="fav">Favourite / must-include foods</Label>
             <Input
               id="fav"
