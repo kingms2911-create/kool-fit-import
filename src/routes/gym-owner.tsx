@@ -65,8 +65,8 @@ function OwnerDashboard() {
       nav={<OwnerTabs />}
     >
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat icon={<TrendingUp className="size-4" />} label="MRR" value={`₹${mrr.toLocaleString("en-IN")}`} hint="Recurring monthly" />
-        <Stat icon={<IndianRupee className="size-4" />} label="Total revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} hint="Lifetime collected" />
+        <Stat icon={<TrendingUp className="size-4" />} label="MRR" value={`₹${mrr.toLocaleString("en-IN")}`} hint="Per-month value of active plans" />
+        <Stat icon={<IndianRupee className="size-4" />} label="Total revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} hint={`${paidMembers.length} paid membership${paidMembers.length === 1 ? "" : "s"}`} />
         <Stat icon={<Users className="size-4" />} label="Active members" value={String(members.length)} hint={`${trainers.length} trainers on staff`} />
       </div>
 
@@ -83,12 +83,23 @@ function OwnerDashboard() {
 
       <AnnouncementCard onSend={sendAnnouncement} />
 
-
+      <ContactSettings
+        contacts={{
+          ownerPhone: currentGym?.ownerPhone ?? "",
+          trainerPhone: currentGym?.trainerPhone ?? "",
+          ownerWhatsapp: currentGym?.ownerWhatsapp ?? "",
+          trainerWhatsapp: currentGym?.trainerWhatsapp ?? "",
+          timings: currentGym?.timings ?? "",
+          address: currentGym?.address ?? "",
+        }}
+        onSave={updateGymContacts}
+      />
 
       <PricingSettings
         pricing={currentGym?.pricing ?? DEFAULT_PRICING}
         onSave={updatePricing}
       />
+
 
       <GlassCard className="mt-6">
         <div className="flex items-center gap-2">
