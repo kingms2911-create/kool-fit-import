@@ -67,14 +67,15 @@ function MemberGymPage() {
             <ContactButton
               icon={<MessageCircle className="size-4" />}
               label="WhatsApp Owner"
-              href={waHref(ownerPhone)}
+              href={waHref(ownerWa)}
             />
-            <ContactButton icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainer?.phone)} />
+            <ContactButton icon={<Phone className="size-4" />} label="Call Trainer" href={telHref(trainerPhone)} />
             <ContactButton
               icon={<MessageCircle className="size-4" />}
               label="WhatsApp Trainer"
-              href={waHref(trainer?.phone)}
+              href={waHref(trainerWa)}
             />
+
           </div>
         </GlassCard>
       </div>
