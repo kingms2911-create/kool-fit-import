@@ -10,6 +10,8 @@ import {
   Phone,
   MessageCircle,
   MapPin,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
@@ -22,7 +24,9 @@ import {
   DEFAULT_DIET_PREFS,
   type DietPrefs,
   type ChecklistItem,
+  type FoodLogEntry,
 } from "@/lib/fitpulse-store";
+
 import { telHref, waHref } from "@/lib/contact";
 
 export const Route = createFileRoute("/member-portal")({
