@@ -82,7 +82,22 @@ export type User = {
   renewalPending?: boolean;
   /** plan assigned by the owner / trainer */
   assignedPlan?: AssignedPlan;
+  /** daily calorie goal used by the diet generator + dashboard tracker */
+  calorieTarget?: number;
+  /** today's logged consumption */
+  foodLog?: FoodLogEntry[];
 };
+
+export type FoodLogEntry = {
+  id: string;
+  label: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  at: string;
+};
+
 
 export type AssignedPlan = {
   goal: string;
