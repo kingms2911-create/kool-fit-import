@@ -846,12 +846,76 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const updateGymContacts = useCallback<Ctx["updateGymContacts"]>((v) => {
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor?.gymId) return s;
+      return {
+        ...s,
+        gyms: s.gyms.map((g) =>
+          g.id === actor.gymId
+            ? {
+                ...g,
+                ownerPhone: v.ownerPhone,
+                trainerPhone: v.trainerPhone,
+                ownerWhatsapp: v.ownerWhatsapp,
+                trainerWhatsapp: v.trainerWhatsapp,
+                timings: v.timings,
+                address: v.address,
+              }
+            : g,
+        ),
+      };
+    });
+  }, []);
 
+  const setGymActive = useCallback<Ctx["setGymActive"]>((gymId, active) => {
+    setState((s) => ({ ...s, gyms: s.gyms.map((g) => (g.id === gymId ? { ...g, active } : g)) }));
+  }, []);
+
+  const broadcastPlatform = useCallback<Ctx["broadcastPlatform"]>((title, body) => {
+    setState((s) =>
+      pushNote(
+        s,
+        s.users.filter((u) => u.role !== "super_admin").map((u) => u.id),
+        title || "Platform Announcement",
+        body,
+      ),
+    );
+  }, []);
+
+  const setCalorieTarget = useCallback<Ctx["setCalorieTarget"]>((kcal) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, calorieTarget: Math.max(800, Math.round(kcal)) } : u)),
+    }));
+  }, []);
+
+  const logFood = useCallback<Ctx["logFood"]>((v) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === s.currentUserId
+          ? { ...u, foodLog: [{ id: `f_${uid()}`, at: iso(new Date()), ...v }, ...(u.foodLog ?? [])] }
+          : u,
+      ),
+    }));
+  }, []);
+
+  const removeFoodLog = useCallback<Ctx["removeFoodLog"]>((id) => {
+    setState((s) => ({
+      ...s,
+      users: s.users.map((u) =>
+        u.id === s.currentUserId ? { ...u, foodLog: (u.foodLog ?? []).filter((f) => f.id !== id) } : u,
+      ),
+    }));
+  }, []);
 
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog],
   );
+
 
 
 
