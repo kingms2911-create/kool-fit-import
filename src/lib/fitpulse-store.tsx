@@ -402,14 +402,35 @@ const LEGACY_KEY = "fitpulse-state-v1";
 
 /** Fill in fields added after a user's data was first persisted. */
 function migrate(s: State): State {
+  // The platform super admin always exists with the current hardcoded credentials.
+  const withSuper: User[] = s.users.some((u) => u.role === "super_admin")
+    ? s.users.map((u) =>
+        u.role === "super_admin"
+          ? { ...u, email: SUPER_ADMIN_EMAIL, password: SUPER_ADMIN_PASSWORD, mustResetPassword: false }
+          : u,
+      )
+    : [
+        {
+          id: "u_super", name: "Platform Admin", email: SUPER_ADMIN_EMAIL, password: SUPER_ADMIN_PASSWORD,
+          role: "super_admin" as const, ownerCreated: false, mustResetPassword: false, joinedAt: iso(new Date()),
+        },
+        ...s.users,
+      ];
+
   return {
     ...s,
     leads: s.leads ?? [],
     checkins: s.checkins ?? [],
     notifications: s.notifications ?? [],
     guest: false,
-    gyms: s.gyms.map((g) => ({ ...g, pricing: g.pricing ?? { ...DEFAULT_PRICING }, code: normalizeGymCode(g.code) })),
-    users: s.users.map((u) => {
+    gyms: s.gyms.map((g) => ({
+      ...g,
+      pricing: g.pricing ?? { ...DEFAULT_PRICING },
+      code: normalizeGymCode(g.code),
+      active: g.active ?? true,
+    })),
+    users: withSuper.map((u) => {
+
       if (u.role !== "member") return u;
       const base: User = {
         ...u,
