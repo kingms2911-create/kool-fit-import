@@ -346,7 +346,9 @@ function seed(): State {
     notifications: [
       { id: "n1", userId: "u_member", title: "Welcome to Kool Fit AI", body: "Your membership is active. Check today's workout in the Today tab.", at: iso(today), read: false },
     ],
+    products: SEED_PRODUCTS(gymId),
     guest: false,
+
   };
 }
 
