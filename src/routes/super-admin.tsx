@@ -57,6 +57,15 @@ function SuperAdmin() {
 
       <PlatformBroadcast onSend={broadcastPlatform} />
 
+      <StoreManager
+        heading="Global affiliate products"
+        description="Shown to every member across all registered gyms."
+        products={(state.products ?? []).filter((p) => p.scope === "global")}
+        onAdd={addProduct}
+        onRemove={removeProduct}
+      />
+
+
       <GlassCard className="mt-6">
         <h2 className="text-lg font-semibold">Gym tenants</h2>
         <div className="mt-4 space-y-3">
