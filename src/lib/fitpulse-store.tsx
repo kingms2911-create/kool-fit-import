@@ -260,8 +260,11 @@ type State = {
   leads: Lead[];
   checkins: CheckIn[];
   notifications: AppNotification[];
+  /** affiliate store catalogue — global + per-gym products */
+  products: Product[];
   /** read-only guest preview mode */
   guest: boolean;
+
 };
 
 const iso = (d: Date) => d.toISOString();
