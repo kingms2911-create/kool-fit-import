@@ -977,10 +977,73 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const addProduct = useCallback<Ctx["addProduct"]>((v) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor || (actor.role !== "super_admin" && actor.role !== "gym_owner")) {
+        res = { ok: false, error: "Only the platform admin or a gym owner can add products" };
+        return s;
+      }
+      if (!v.name.trim() || !v.link.trim()) {
+        res = { ok: false, error: "Product name and buy link are required" };
+        return s;
+      }
+      const global = actor.role === "super_admin";
+      const product: Product = {
+        id: `p_${uid()}`,
+        scope: global ? "global" : "gym",
+        ...(global ? {} : { gymId: actor.gymId }),
+        name: v.name.trim(),
+        category: v.category.trim() || (global ? "Supplements" : "Gym store"),
+        price: Math.max(0, Math.round(v.price || 0)),
+        imageUrl: v.imageUrl.trim(),
+        link: v.link.trim(),
+        note: v.note.trim(),
+        createdAt: iso(new Date()),
+      };
+      return { ...s, products: [product, ...(s.products ?? [])] };
+    });
+    return res;
+  }, []);
+
+  const removeProduct = useCallback<Ctx["removeProduct"]>((id) => {
+    setState((s) => ({ ...s, products: (s.products ?? []).filter((p) => p.id !== id) }));
+  }, []);
+
+  /** Global catalogue + the current user's gym-local products. */
+  const visibleProducts = useMemo<Product[]>(() => {
+    const all = state.products ?? [];
+    if (currentUser?.role === "super_admin") return all;
+    const gymId = currentUser?.gymId;
+    return all.filter((p) => p.scope === "global" || (gymId ? p.gymId === gymId : false));
+  }, [state.products, currentUser]);
+
+  const reportHealthIssue = useCallback<Ctx["reportHealthIssue"]>((issue) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const me = s.users.find((u) => u.id === s.currentUserId);
+      if (!me?.gymId || !issue.trim()) {
+        res = { ok: false, error: "Describe the issue first" };
+        return s;
+      }
+      const staff = s.users
+        .filter((u) => (u.role === "trainer" || u.role === "gym_owner") && u.gymId === me.gymId)
+        .map((u) => u.id);
+      if (!staff.length) {
+        res = { ok: false, error: "No trainer or owner is linked to your gym yet" };
+        return s;
+      }
+      return pushNote(s, staff, "Member health issue", `${me.name}: ${issue.trim()}`);
+    });
+    return res;
+  }, []);
+
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog, addProduct, removeProduct, visibleProducts, reportHealthIssue }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog, addProduct, removeProduct, visibleProducts, reportHealthIssue],
   );
+
 
 
 
