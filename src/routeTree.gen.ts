@@ -15,6 +15,7 @@ import { Route as GymOwnerRouteImport } from './routes/gym-owner'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MemberGymRouteImport } from './routes/member-gym'
+import { Route as MemberHealthRouteImport } from './routes/member-health'
 import { Route as MemberPlanRouteImport } from './routes/member-plan'
 import { Route as MemberPortalRouteImport } from './routes/member-portal'
 import { Route as MemberStoreRouteImport } from './routes/member-store'
@@ -55,6 +56,11 @@ const LoginRoute = LoginRouteImport.update({
 const MemberGymRoute = MemberGymRouteImport.update({
   id: '/member-gym',
   path: '/member-gym',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberHealthRoute = MemberHealthRouteImport.update({
+  id: '/member-health',
+  path: '/member-health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MemberPlanRoute = MemberPlanRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/member-gym': typeof MemberGymRoute
+  '/member-health': typeof MemberHealthRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
   '/member-store': typeof MemberStoreRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/member-gym': typeof MemberGymRoute
+  '/member-health': typeof MemberHealthRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
   '/member-store': typeof MemberStoreRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/member-gym': typeof MemberGymRoute
+  '/member-health': typeof MemberHealthRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
   '/member-store': typeof MemberStoreRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/member-gym'
+    | '/member-health'
     | '/member-plan'
     | '/member-portal'
     | '/member-store'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/member-gym'
+    | '/member-health'
     | '/member-plan'
     | '/member-portal'
     | '/member-store'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/member-gym'
+    | '/member-health'
     | '/member-plan'
     | '/member-portal'
     | '/member-store'
@@ -238,6 +250,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
   MemberGymRoute: typeof MemberGymRoute
+  MemberHealthRoute: typeof MemberHealthRoute
   MemberPlanRoute: typeof MemberPlanRoute
   MemberPortalRoute: typeof MemberPortalRoute
   MemberStoreRoute: typeof MemberStoreRoute
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/member-gym'
       fullPath: '/member-gym'
       preLoaderRoute: typeof MemberGymRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member-health': {
+      id: '/member-health'
+      path: '/member-health'
+      fullPath: '/member-health'
+      preLoaderRoute: typeof MemberHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/member-plan': {
@@ -382,6 +402,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
   MemberGymRoute: MemberGymRoute,
+  MemberHealthRoute: MemberHealthRoute,
   MemberPlanRoute: MemberPlanRoute,
   MemberPortalRoute: MemberPortalRoute,
   MemberStoreRoute: MemberStoreRoute,

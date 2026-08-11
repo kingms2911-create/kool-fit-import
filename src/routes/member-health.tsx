@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { HeartPulse, Send, AlertTriangle, Droplets, Activity, Stretch } from "lucide-react";
+import { HeartPulse, Send, AlertTriangle, Droplets, Activity, Move } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
 import { YouTubeButton } from "@/components/fitpulse/YouTubeButton";
@@ -125,7 +125,7 @@ function MemberHealthPage() {
           </GlassCard>
 
           <AdviceList icon={<Activity className="size-4 text-primary" />} title="Recovery protocol" items={advice.recovery} />
-          <AdviceList icon={<Stretch className="size-4 text-primary" />} title="Safe stretches" items={advice.stretches} />
+          <AdviceList icon={<Move className="size-4 text-primary" />} title="Safe stretches" items={advice.stretches} />
           <AdviceList
             icon={<Droplets className="size-4 text-primary" />}
             title="Hydration & nutrition"
