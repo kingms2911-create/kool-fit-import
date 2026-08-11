@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { StoreProvider } from "../lib/fitpulse-store";
+import { InstallBanner } from "../components/fitpulse/InstallBanner";
 
 
 function NotFoundComponent() {
@@ -88,7 +89,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Kool Fit AI is gym management software with owner finance dashboards, trainer plan approvals and member workout tracking.",
       },
-      { name: "theme-color", content: "#0B0F17" },
+      { name: "theme-color", content: "#09090b" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Kool Fit AI" },
       { property: "og:title", content: "Kool Fit AI — Gym Management SaaS" },
