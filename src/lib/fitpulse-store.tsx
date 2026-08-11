@@ -125,6 +125,23 @@ export type Lead = {
 
 export type CheckIn = { id: string; memberId: string; gymId: string; at: string };
 
+/** Affiliate store product. Global products are added by the super admin and
+ *  visible to every member; gym products are scoped to one gym code. */
+export type Product = {
+  id: string;
+  scope: "global" | "gym";
+  /** set only when scope === "gym" */
+  gymId?: string;
+  name: string;
+  category: string;
+  price: number;
+  imageUrl: string;
+  link: string;
+  note: string;
+  createdAt: string;
+};
+
+
 /** Gym codes compare case-insensitively and ignore surrounding whitespace. */
 export const normalizeGymCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
 
