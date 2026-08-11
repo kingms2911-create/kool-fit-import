@@ -482,6 +482,8 @@ function migrate(s: State): State {
     leads: s.leads ?? [],
     checkins: s.checkins ?? [],
     notifications: s.notifications ?? [],
+    products: s.products?.length ? s.products : SEED_PRODUCTS(s.gyms[0]?.id ?? "gym_pulse"),
+
     guest: false,
     gyms: s.gyms.map((g) => ({
       ...g,
