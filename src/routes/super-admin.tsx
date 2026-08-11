@@ -5,6 +5,7 @@ import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StoreManager } from "@/components/fitpulse/StoreManager";
 import { useStore, isMembershipExpired } from "@/lib/fitpulse-store";
 
 export const Route = createFileRoute("/super-admin")({
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/super-admin")({
 });
 
 function SuperAdmin() {
-  const { state, setGymActive, broadcastPlatform } = useStore();
+  const { state, setGymActive, broadcastPlatform, addProduct, removeProduct } = useStore();
 
   const members = state.users.filter((u) => u.role === "member");
   const activeMembers = members.filter((m) => !isMembershipExpired(m));
