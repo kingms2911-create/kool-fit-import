@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MemberGymRouteImport } from './routes/member-gym'
 import { Route as MemberPlanRouteImport } from './routes/member-plan'
 import { Route as MemberPortalRouteImport } from './routes/member-portal'
+import { Route as MemberStoreRouteImport } from './routes/member-store'
 import { Route as OwnerAttendanceRouteImport } from './routes/owner-attendance'
 import { Route as OwnerLeadsRouteImport } from './routes/owner-leads'
 import { Route as OwnerMembersRouteImport } from './routes/owner-members'
@@ -64,6 +65,11 @@ const MemberPlanRoute = MemberPlanRouteImport.update({
 const MemberPortalRoute = MemberPortalRouteImport.update({
   id: '/member-portal',
   path: '/member-portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberStoreRoute = MemberStoreRouteImport.update({
+  id: '/member-store',
+  path: '/member-store',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OwnerAttendanceRoute = OwnerAttendanceRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/member-gym': typeof MemberGymRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/member-store': typeof MemberStoreRoute
   '/owner-attendance': typeof OwnerAttendanceRoute
   '/owner-leads': typeof OwnerLeadsRoute
   '/owner-members': typeof OwnerMembersRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/member-gym': typeof MemberGymRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/member-store': typeof MemberStoreRoute
   '/owner-attendance': typeof OwnerAttendanceRoute
   '/owner-leads': typeof OwnerLeadsRoute
   '/owner-members': typeof OwnerMembersRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/member-gym': typeof MemberGymRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/member-store': typeof MemberStoreRoute
   '/owner-attendance': typeof OwnerAttendanceRoute
   '/owner-leads': typeof OwnerLeadsRoute
   '/owner-members': typeof OwnerMembersRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/member-gym'
     | '/member-plan'
     | '/member-portal'
+    | '/member-store'
     | '/owner-attendance'
     | '/owner-leads'
     | '/owner-members'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/member-gym'
     | '/member-plan'
     | '/member-portal'
+    | '/member-store'
     | '/owner-attendance'
     | '/owner-leads'
     | '/owner-members'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/member-gym'
     | '/member-plan'
     | '/member-portal'
+    | '/member-store'
     | '/owner-attendance'
     | '/owner-leads'
     | '/owner-members'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   MemberGymRoute: typeof MemberGymRoute
   MemberPlanRoute: typeof MemberPlanRoute
   MemberPortalRoute: typeof MemberPortalRoute
+  MemberStoreRoute: typeof MemberStoreRoute
   OwnerAttendanceRoute: typeof OwnerAttendanceRoute
   OwnerLeadsRoute: typeof OwnerLeadsRoute
   OwnerMembersRoute: typeof OwnerMembersRoute
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/member-portal'
       fullPath: '/member-portal'
       preLoaderRoute: typeof MemberPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member-store': {
+      id: '/member-store'
+      path: '/member-store'
+      fullPath: '/member-store'
+      preLoaderRoute: typeof MemberStoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/owner-attendance': {
@@ -364,6 +384,7 @@ const rootRouteChildren: RootRouteChildren = {
   MemberGymRoute: MemberGymRoute,
   MemberPlanRoute: MemberPlanRoute,
   MemberPortalRoute: MemberPortalRoute,
+  MemberStoreRoute: MemberStoreRoute,
   OwnerAttendanceRoute: OwnerAttendanceRoute,
   OwnerLeadsRoute: OwnerLeadsRoute,
   OwnerMembersRoute: OwnerMembersRoute,
@@ -376,13 +397,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

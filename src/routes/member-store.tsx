@@ -3,7 +3,7 @@ import { ShoppingBag } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
 import { ProductCard } from "@/components/fitpulse/ProductCard";
-import { useStore } from "@/lib/fitpulse-store";
+import { useStore, type Product } from "@/lib/fitpulse-store";
 
 export const Route = createFileRoute("/member-store")({
   head: () => ({
@@ -57,7 +57,7 @@ function Section({
 }: {
   title: string;
   hint: string;
-  products: { id: string }[] & Parameters<typeof ProductCard>[0]["product"][];
+  products: Product[];
   empty: string;
 }) {
   return (
