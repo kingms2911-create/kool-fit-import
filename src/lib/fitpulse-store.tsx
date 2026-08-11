@@ -443,6 +443,14 @@ type Ctx = {
   setCalorieTarget: (kcal: number) => void;
   logFood: (v: { label: string; kcal: number; protein: number; carbs: number; fat: number }) => void;
   removeFoodLog: (id: string) => void;
+  /** affiliate store: super admin adds global products, owners add gym-local ones */
+  addProduct: (v: { name: string; category: string; price: number; imageUrl: string; link: string; note: string }) => { ok: boolean; error?: string };
+  removeProduct: (id: string) => void;
+  /** products visible to a member: global catalogue + their own gym's items */
+  visibleProducts: Product[];
+  /** member reports a discomfort — alerts the gym owner & trainer */
+  reportHealthIssue: (issue: string) => { ok: boolean; error?: string };
+
 };
 
 
