@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
+import { YouTubeButton } from "@/components/fitpulse/YouTubeButton";
+import { exerciseQuery, recipeQuery } from "@/lib/youtube";
 import { Button } from "@/components/ui/button";
 import {
   useStore,
