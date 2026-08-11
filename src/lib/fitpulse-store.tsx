@@ -815,15 +815,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Read-only preview: signs into the demo member account with a guest banner. */
   const guestSignIn = useCallback<Ctx["guestSignIn"]>(() => {
-    let res: { ok: boolean; error?: string } = { ok: false, error: "Demo data unavailable" };
-    setState((s) => {
-      const user = s.users.find((u) => u.role === "member" && u.status !== "pending_approval");
-      if (!user) return s;
-      res = { ok: true };
-      return { ...s, currentUserId: user.id, guest: true };
-    });
-    return res;
-  }, []);
+    const user = state.users.find((u) => u.role === "member" && u.status !== "pending_approval");
+    if (!user) return { ok: false, error: "Demo data unavailable" };
+    setState((s) => ({ ...s, currentUserId: user.id, guest: true }));
+    return { ok: true };
+  }, [state.users]);
+
 
   const requestRenewal = useCallback(() => {
     setState((s) => ({
