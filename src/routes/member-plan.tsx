@@ -2,7 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Sparkles, Dumbbell, Salad } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
+import { YouTubeButton } from "@/components/fitpulse/YouTubeButton";
+import { exerciseQuery, recipeQuery } from "@/lib/youtube";
 import { useStore } from "@/lib/fitpulse-store";
+
 
 export const Route = createFileRoute("/member-plan")({
   head: () => ({
