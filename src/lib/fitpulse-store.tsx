@@ -287,6 +287,36 @@ const seedDiet: PlanMeal[] = [
   { time: "21:00", meal: "Salmon, quinoa, broccoli", macros: "540 kcal · 44P/38C/22F" },
 ];
 
+/** Starter catalogue: platform-wide affiliate picks + one local gym product. */
+const SEED_PRODUCTS = (gymId: string): Product[] => [
+  {
+    id: "p_whey", scope: "global", name: "Whey Protein Isolate (1 kg)", category: "Supplements", price: 2899,
+    imageUrl: "https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=600&q=70",
+    link: "https://www.amazon.in/s?k=whey+protein+isolate", note: "24g protein per scoop · verified brand",
+    createdAt: iso(today),
+  },
+  {
+    id: "p_creatine", scope: "global", name: "Creatine Monohydrate (250 g)", category: "Supplements", price: 999,
+    imageUrl: "https://images.unsplash.com/photo-1579722821273-0f6c1b5d0b2a?w=600&q=70",
+    link: "https://www.amazon.in/s?k=creatine+monohydrate", note: "3–5g daily · strength & recovery",
+    createdAt: iso(today),
+  },
+  {
+    id: "p_belt", scope: "global", name: "Lifting Belt & Wrist Wraps", category: "Accessories", price: 1499,
+    imageUrl: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&q=70",
+    link: "https://www.amazon.in/s?k=gym+lifting+belt", note: "Support for heavy squats and deadlifts",
+    createdAt: iso(today),
+  },
+  {
+    id: "p_local_shaker", scope: "gym", gymId, name: "Gym Branded Shaker Bottle", category: "Gym merch", price: 449,
+    imageUrl: "https://images.unsplash.com/photo-1594737625785-a6cbdabd333c?w=600&q=70",
+    link: "https://wa.me/919820044111?text=I%20want%20the%20gym%20shaker%20bottle",
+    note: "Collect at the front desk", createdAt: iso(today),
+  },
+];
+
+
+
 function seed(): State {
   const gymId = "gym_pulse";
   const users: User[] = [
