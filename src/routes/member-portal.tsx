@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
+import { YouTubeButton } from "@/components/fitpulse/YouTubeButton";
+import { exerciseQuery, recipeQuery } from "@/lib/youtube";
 import { Button } from "@/components/ui/button";
 import {
   useStore,
@@ -328,29 +330,39 @@ function Checklist({
       </div>
       <div className="mt-4 space-y-2">
         {items.map((i) => (
-          <button
+          <div
             key={i.id}
-            type="button"
-            disabled={disabled}
-            onClick={() => onToggle(kind, i.id)}
-            className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-white/[0.03] p-3 text-left transition-colors hover:bg-white/[0.06] disabled:opacity-60"
+            className="flex items-center gap-2 rounded-xl border border-border/60 bg-white/[0.03] p-3"
           >
-            {i.done ? (
-              <CheckCircle2 className="size-5 shrink-0 text-primary" />
-            ) : (
-              <Circle className="size-5 shrink-0 text-muted-foreground" />
-            )}
-            <span className="min-w-0 flex-1">
-              <span
-                className={`block truncate text-sm font-medium ${i.done ? "text-muted-foreground line-through" : ""}`}
-              >
-                {i.label}
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onToggle(kind, i.id)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-60"
+            >
+              {i.done ? (
+                <CheckCircle2 className="size-5 shrink-0 text-primary" />
+              ) : (
+                <Circle className="size-5 shrink-0 text-muted-foreground" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`block truncate text-sm font-medium ${i.done ? "text-muted-foreground line-through" : ""}`}
+                >
+                  {i.label}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">{i.detail}</span>
               </span>
-              <span className="block truncate text-xs text-muted-foreground">{i.detail}</span>
-            </span>
-          </button>
+            </button>
+            <YouTubeButton
+              query={kind === "workout" ? exerciseQuery(i.label) : recipeQuery(i.label)}
+              label=""
+              className="px-2"
+            />
+          </div>
         ))}
       </div>
+
     </GlassCard>
   );
 }

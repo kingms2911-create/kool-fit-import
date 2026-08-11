@@ -15,12 +15,15 @@ import { Route as GymOwnerRouteImport } from './routes/gym-owner'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MemberGymRouteImport } from './routes/member-gym'
+import { Route as MemberHealthRouteImport } from './routes/member-health'
 import { Route as MemberPlanRouteImport } from './routes/member-plan'
 import { Route as MemberPortalRouteImport } from './routes/member-portal'
+import { Route as MemberStoreRouteImport } from './routes/member-store'
 import { Route as OwnerAttendanceRouteImport } from './routes/owner-attendance'
 import { Route as OwnerLeadsRouteImport } from './routes/owner-leads'
 import { Route as OwnerMembersRouteImport } from './routes/owner-members'
 import { Route as OwnerPlansRouteImport } from './routes/owner-plans'
+import { Route as OwnerStoreRouteImport } from './routes/owner-store'
 import { Route as RegisterGymRouteImport } from './routes/register-gym'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
@@ -56,6 +59,11 @@ const MemberGymRoute = MemberGymRouteImport.update({
   path: '/member-gym',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MemberHealthRoute = MemberHealthRouteImport.update({
+  id: '/member-health',
+  path: '/member-health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MemberPlanRoute = MemberPlanRouteImport.update({
   id: '/member-plan',
   path: '/member-plan',
@@ -64,6 +72,11 @@ const MemberPlanRoute = MemberPlanRouteImport.update({
 const MemberPortalRoute = MemberPortalRouteImport.update({
   id: '/member-portal',
   path: '/member-portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberStoreRoute = MemberStoreRouteImport.update({
+  id: '/member-store',
+  path: '/member-store',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OwnerAttendanceRoute = OwnerAttendanceRouteImport.update({
@@ -84,6 +97,11 @@ const OwnerMembersRoute = OwnerMembersRouteImport.update({
 const OwnerPlansRoute = OwnerPlansRouteImport.update({
   id: '/owner-plans',
   path: '/owner-plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerStoreRoute = OwnerStoreRouteImport.update({
+  id: '/owner-store',
+  path: '/owner-store',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterGymRoute = RegisterGymRouteImport.update({
@@ -114,12 +132,15 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/member-gym': typeof MemberGymRoute
+  '/member-health': typeof MemberHealthRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/member-store': typeof MemberStoreRoute
   '/owner-attendance': typeof OwnerAttendanceRoute
   '/owner-leads': typeof OwnerLeadsRoute
   '/owner-members': typeof OwnerMembersRoute
   '/owner-plans': typeof OwnerPlansRoute
+  '/owner-store': typeof OwnerStoreRoute
   '/register-gym': typeof RegisterGymRoute
   '/signup': typeof SignupRoute
   '/super-admin': typeof SuperAdminRoute
@@ -132,12 +153,15 @@ export interface FileRoutesByTo {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/member-gym': typeof MemberGymRoute
+  '/member-health': typeof MemberHealthRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/member-store': typeof MemberStoreRoute
   '/owner-attendance': typeof OwnerAttendanceRoute
   '/owner-leads': typeof OwnerLeadsRoute
   '/owner-members': typeof OwnerMembersRoute
   '/owner-plans': typeof OwnerPlansRoute
+  '/owner-store': typeof OwnerStoreRoute
   '/register-gym': typeof RegisterGymRoute
   '/signup': typeof SignupRoute
   '/super-admin': typeof SuperAdminRoute
@@ -151,12 +175,15 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/login': typeof LoginRoute
   '/member-gym': typeof MemberGymRoute
+  '/member-health': typeof MemberHealthRoute
   '/member-plan': typeof MemberPlanRoute
   '/member-portal': typeof MemberPortalRoute
+  '/member-store': typeof MemberStoreRoute
   '/owner-attendance': typeof OwnerAttendanceRoute
   '/owner-leads': typeof OwnerLeadsRoute
   '/owner-members': typeof OwnerMembersRoute
   '/owner-plans': typeof OwnerPlansRoute
+  '/owner-store': typeof OwnerStoreRoute
   '/register-gym': typeof RegisterGymRoute
   '/signup': typeof SignupRoute
   '/super-admin': typeof SuperAdminRoute
@@ -171,12 +198,15 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/member-gym'
+    | '/member-health'
     | '/member-plan'
     | '/member-portal'
+    | '/member-store'
     | '/owner-attendance'
     | '/owner-leads'
     | '/owner-members'
     | '/owner-plans'
+    | '/owner-store'
     | '/register-gym'
     | '/signup'
     | '/super-admin'
@@ -189,12 +219,15 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/member-gym'
+    | '/member-health'
     | '/member-plan'
     | '/member-portal'
+    | '/member-store'
     | '/owner-attendance'
     | '/owner-leads'
     | '/owner-members'
     | '/owner-plans'
+    | '/owner-store'
     | '/register-gym'
     | '/signup'
     | '/super-admin'
@@ -207,12 +240,15 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/member-gym'
+    | '/member-health'
     | '/member-plan'
     | '/member-portal'
+    | '/member-store'
     | '/owner-attendance'
     | '/owner-leads'
     | '/owner-members'
     | '/owner-plans'
+    | '/owner-store'
     | '/register-gym'
     | '/signup'
     | '/super-admin'
@@ -226,12 +262,15 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   LoginRoute: typeof LoginRoute
   MemberGymRoute: typeof MemberGymRoute
+  MemberHealthRoute: typeof MemberHealthRoute
   MemberPlanRoute: typeof MemberPlanRoute
   MemberPortalRoute: typeof MemberPortalRoute
+  MemberStoreRoute: typeof MemberStoreRoute
   OwnerAttendanceRoute: typeof OwnerAttendanceRoute
   OwnerLeadsRoute: typeof OwnerLeadsRoute
   OwnerMembersRoute: typeof OwnerMembersRoute
   OwnerPlansRoute: typeof OwnerPlansRoute
+  OwnerStoreRoute: typeof OwnerStoreRoute
   RegisterGymRoute: typeof RegisterGymRoute
   SignupRoute: typeof SignupRoute
   SuperAdminRoute: typeof SuperAdminRoute
@@ -282,6 +321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberGymRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/member-health': {
+      id: '/member-health'
+      path: '/member-health'
+      fullPath: '/member-health'
+      preLoaderRoute: typeof MemberHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/member-plan': {
       id: '/member-plan'
       path: '/member-plan'
@@ -294,6 +340,13 @@ declare module '@tanstack/react-router' {
       path: '/member-portal'
       fullPath: '/member-portal'
       preLoaderRoute: typeof MemberPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member-store': {
+      id: '/member-store'
+      path: '/member-store'
+      fullPath: '/member-store'
+      preLoaderRoute: typeof MemberStoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/owner-attendance': {
@@ -322,6 +375,13 @@ declare module '@tanstack/react-router' {
       path: '/owner-plans'
       fullPath: '/owner-plans'
       preLoaderRoute: typeof OwnerPlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner-store': {
+      id: '/owner-store'
+      path: '/owner-store'
+      fullPath: '/owner-store'
+      preLoaderRoute: typeof OwnerStoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register-gym': {
@@ -362,12 +422,15 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   LoginRoute: LoginRoute,
   MemberGymRoute: MemberGymRoute,
+  MemberHealthRoute: MemberHealthRoute,
   MemberPlanRoute: MemberPlanRoute,
   MemberPortalRoute: MemberPortalRoute,
+  MemberStoreRoute: MemberStoreRoute,
   OwnerAttendanceRoute: OwnerAttendanceRoute,
   OwnerLeadsRoute: OwnerLeadsRoute,
   OwnerMembersRoute: OwnerMembersRoute,
   OwnerPlansRoute: OwnerPlansRoute,
+  OwnerStoreRoute: OwnerStoreRoute,
   RegisterGymRoute: RegisterGymRoute,
   SignupRoute: SignupRoute,
   SuperAdminRoute: SuperAdminRoute,

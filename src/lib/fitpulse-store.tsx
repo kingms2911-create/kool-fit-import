@@ -125,6 +125,23 @@ export type Lead = {
 
 export type CheckIn = { id: string; memberId: string; gymId: string; at: string };
 
+/** Affiliate store product. Global products are added by the super admin and
+ *  visible to every member; gym products are scoped to one gym code. */
+export type Product = {
+  id: string;
+  scope: "global" | "gym";
+  /** set only when scope === "gym" */
+  gymId?: string;
+  name: string;
+  category: string;
+  price: number;
+  imageUrl: string;
+  link: string;
+  note: string;
+  createdAt: string;
+};
+
+
 /** Gym codes compare case-insensitively and ignore surrounding whitespace. */
 export const normalizeGymCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
 
@@ -243,8 +260,11 @@ type State = {
   leads: Lead[];
   checkins: CheckIn[];
   notifications: AppNotification[];
+  /** affiliate store catalogue — global + per-gym products */
+  products: Product[];
   /** read-only guest preview mode */
   guest: boolean;
+
 };
 
 const iso = (d: Date) => d.toISOString();
@@ -266,6 +286,36 @@ const seedDiet: PlanMeal[] = [
   { time: "18:00", meal: "Paneer wrap + black coffee", macros: "380 kcal · 24P/36C/14F" },
   { time: "21:00", meal: "Salmon, quinoa, broccoli", macros: "540 kcal · 44P/38C/22F" },
 ];
+
+/** Starter catalogue: platform-wide affiliate picks + one local gym product. */
+const SEED_PRODUCTS = (gymId: string): Product[] => [
+  {
+    id: "p_whey", scope: "global", name: "Whey Protein Isolate (1 kg)", category: "Supplements", price: 2899,
+    imageUrl: "https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=600&q=70",
+    link: "https://www.amazon.in/s?k=whey+protein+isolate", note: "24g protein per scoop · verified brand",
+    createdAt: iso(today),
+  },
+  {
+    id: "p_creatine", scope: "global", name: "Creatine Monohydrate (250 g)", category: "Supplements", price: 999,
+    imageUrl: "https://images.unsplash.com/photo-1579722821273-0f6c1b5d0b2a?w=600&q=70",
+    link: "https://www.amazon.in/s?k=creatine+monohydrate", note: "3–5g daily · strength & recovery",
+    createdAt: iso(today),
+  },
+  {
+    id: "p_belt", scope: "global", name: "Lifting Belt & Wrist Wraps", category: "Accessories", price: 1499,
+    imageUrl: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&q=70",
+    link: "https://www.amazon.in/s?k=gym+lifting+belt", note: "Support for heavy squats and deadlifts",
+    createdAt: iso(today),
+  },
+  {
+    id: "p_local_shaker", scope: "gym", gymId, name: "Gym Branded Shaker Bottle", category: "Gym merch", price: 449,
+    imageUrl: "https://images.unsplash.com/photo-1594737625785-a6cbdabd333c?w=600&q=70",
+    link: "https://wa.me/919820044111?text=I%20want%20the%20gym%20shaker%20bottle",
+    note: "Collect at the front desk", createdAt: iso(today),
+  },
+];
+
+
 
 function seed(): State {
   const gymId = "gym_pulse";
@@ -326,7 +376,9 @@ function seed(): State {
     notifications: [
       { id: "n1", userId: "u_member", title: "Welcome to Kool Fit AI", body: "Your membership is active. Check today's workout in the Today tab.", at: iso(today), read: false },
     ],
+    products: SEED_PRODUCTS(gymId),
     guest: false,
+
   };
 }
 
@@ -391,6 +443,14 @@ type Ctx = {
   setCalorieTarget: (kcal: number) => void;
   logFood: (v: { label: string; kcal: number; protein: number; carbs: number; fat: number }) => void;
   removeFoodLog: (id: string) => void;
+  /** affiliate store: super admin adds global products, owners add gym-local ones */
+  addProduct: (v: { name: string; category: string; price: number; imageUrl: string; link: string; note: string }) => { ok: boolean; error?: string };
+  removeProduct: (id: string) => void;
+  /** products visible to a member: global catalogue + their own gym's items */
+  visibleProducts: Product[];
+  /** member reports a discomfort — alerts the gym owner & trainer */
+  reportHealthIssue: (issue: string) => { ok: boolean; error?: string };
+
 };
 
 
@@ -422,6 +482,8 @@ function migrate(s: State): State {
     leads: s.leads ?? [],
     checkins: s.checkins ?? [],
     notifications: s.notifications ?? [],
+    products: s.products?.length ? s.products : SEED_PRODUCTS(s.gyms[0]?.id ?? "gym_pulse"),
+
     guest: false,
     gyms: s.gyms.map((g) => ({
       ...g,
@@ -753,15 +815,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Read-only preview: signs into the demo member account with a guest banner. */
   const guestSignIn = useCallback<Ctx["guestSignIn"]>(() => {
-    let res: { ok: boolean; error?: string } = { ok: false, error: "Demo data unavailable" };
-    setState((s) => {
-      const user = s.users.find((u) => u.role === "member" && u.status !== "pending_approval");
-      if (!user) return s;
-      res = { ok: true };
-      return { ...s, currentUserId: user.id, guest: true };
-    });
-    return res;
-  }, []);
+    const user = state.users.find((u) => u.role === "member" && u.status !== "pending_approval");
+    if (!user) return { ok: false, error: "Demo data unavailable" };
+    setState((s) => ({ ...s, currentUserId: user.id, guest: true }));
+    return { ok: true };
+  }, [state.users]);
+
 
   const requestRenewal = useCallback(() => {
     setState((s) => ({
@@ -915,10 +974,73 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const addProduct = useCallback<Ctx["addProduct"]>((v) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const actor = s.users.find((u) => u.id === s.currentUserId);
+      if (!actor || (actor.role !== "super_admin" && actor.role !== "gym_owner")) {
+        res = { ok: false, error: "Only the platform admin or a gym owner can add products" };
+        return s;
+      }
+      if (!v.name.trim() || !v.link.trim()) {
+        res = { ok: false, error: "Product name and buy link are required" };
+        return s;
+      }
+      const global = actor.role === "super_admin";
+      const product: Product = {
+        id: `p_${uid()}`,
+        scope: global ? "global" : "gym",
+        ...(global ? {} : { gymId: actor.gymId }),
+        name: v.name.trim(),
+        category: v.category.trim() || (global ? "Supplements" : "Gym store"),
+        price: Math.max(0, Math.round(v.price || 0)),
+        imageUrl: v.imageUrl.trim(),
+        link: v.link.trim(),
+        note: v.note.trim(),
+        createdAt: iso(new Date()),
+      };
+      return { ...s, products: [product, ...(s.products ?? [])] };
+    });
+    return res;
+  }, []);
+
+  const removeProduct = useCallback<Ctx["removeProduct"]>((id) => {
+    setState((s) => ({ ...s, products: (s.products ?? []).filter((p) => p.id !== id) }));
+  }, []);
+
+  /** Global catalogue + the current user's gym-local products. */
+  const visibleProducts = useMemo<Product[]>(() => {
+    const all = state.products ?? [];
+    if (currentUser?.role === "super_admin") return all;
+    const gymId = currentUser?.gymId;
+    return all.filter((p) => p.scope === "global" || (gymId ? p.gymId === gymId : false));
+  }, [state.products, currentUser]);
+
+  const reportHealthIssue = useCallback<Ctx["reportHealthIssue"]>((issue) => {
+    let res: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const me = s.users.find((u) => u.id === s.currentUserId);
+      if (!me?.gymId || !issue.trim()) {
+        res = { ok: false, error: "Describe the issue first" };
+        return s;
+      }
+      const staff = s.users
+        .filter((u) => (u.role === "trainer" || u.role === "gym_owner") && u.gymId === me.gymId)
+        .map((u) => u.id);
+      if (!staff.length) {
+        res = { ok: false, error: "No trainer or owner is linked to your gym yet" };
+        return s;
+      }
+      return pushNote(s, staff, "Member health issue", `${me.name}: ${issue.trim()}`);
+    });
+    return res;
+  }, []);
+
   const value = useMemo<Ctx>(
-    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog }),
-    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog],
+    () => ({ state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog, addProduct, removeProduct, visibleProducts, reportHealthIssue }),
+    [state, currentUser, currentGym, signIn, signOut, registerGym, joinAsMember, confirmOnlinePayment, approveMemberPayment, createMember, createTrainer, resetPassword, toggleAttendance, decideRequest, requestPlan, updateRequestPlan, markNotificationsRead, sendAnnouncement, toggleChecklist, updatePricing, purchaseMembership, demoSignIn, guestSignIn, requestRenewal, approveRenewal, setMemberActive, assignPlan, addLead, setLeadStatus, checkInMember, updateGymContacts, setGymActive, broadcastPlatform, setCalorieTarget, logFood, removeFoodLog, addProduct, removeProduct, visibleProducts, reportHealthIssue],
   );
+
 
 
 

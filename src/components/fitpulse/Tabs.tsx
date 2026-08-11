@@ -28,6 +28,9 @@ export function OwnerTabs() {
       <Link to="/owner-leads" activeProps={active} inactiveProps={inactive}>
         Leads CRM
       </Link>
+      <Link to="/owner-store" activeProps={active} inactiveProps={inactive}>
+        Store
+      </Link>
     </Bar>
   );
 }
@@ -41,9 +44,16 @@ export function MemberTabs() {
       <Link to="/member-plan" activeProps={active} inactiveProps={inactive}>
         My AI Plan
       </Link>
+      <Link to="/member-health" activeProps={active} inactiveProps={inactive}>
+        Health &amp; Recovery
+      </Link>
+      <Link to="/member-store" activeProps={active} inactiveProps={inactive}>
+        Gym Store
+      </Link>
       <Link to="/member-gym" activeProps={active} inactiveProps={inactive}>
-        Gym & Contact
+        Gym &amp; Contact
       </Link>
     </Bar>
   );
 }
+

@@ -2,7 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Sparkles, Dumbbell, Salad } from "lucide-react";
 import { AppShell, GlassCard } from "@/components/fitpulse/AppShell";
 import { MemberTabs } from "@/components/fitpulse/Tabs";
+import { YouTubeButton } from "@/components/fitpulse/YouTubeButton";
+import { exerciseQuery, recipeQuery } from "@/lib/youtube";
 import { useStore } from "@/lib/fitpulse-store";
+
 
 export const Route = createFileRoute("/member-plan")({
   head: () => ({
@@ -55,6 +58,9 @@ function MemberPlanPage() {
                   <p className="text-xs text-muted-foreground">
                     {w.sets} · {w.notes}
                   </p>
+                  <div className="mt-2">
+                    <YouTubeButton query={exerciseQuery(w.name)} />
+                  </div>
                 </div>
               ))}
             </div>
@@ -71,9 +77,13 @@ function MemberPlanPage() {
                     {d.time} · {d.meal}
                   </p>
                   <p className="text-xs text-muted-foreground">{d.macros}</p>
+                  <div className="mt-2">
+                    <YouTubeButton query={recipeQuery(d.meal)} label="Recipe on YouTube" />
+                  </div>
                 </div>
               ))}
             </div>
+
           </GlassCard>
         </div>
       )}
